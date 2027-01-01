@@ -31,4 +31,6 @@ demo/*.jpg
 !demo/cover.jpg
 
 .venv-win/
+build/
+windows/node_modules/
 .bilitime-library.json

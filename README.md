@@ -16,7 +16,7 @@
 
 **移动硬盘归档。** 在「管理路径」中添加副库，默认只读。需要继续更新时选择「接管写入」。临时拔盘将暂停更新，插回后默认合并补做错过的节点。参见[移动硬盘与更新进度](docs/guide.md#移动硬盘与更新进度)。
 
-**Windows 10 / 11 x64** 提供 `.cmd` 启停脚本，建议 Python 3.12 x64。双击 **启动Bili时光机.cmd** 启动，双击 **停止Bili时光机.cmd** 退出。已在 Windows 10 x64 完成本地测试，Windows 11 待验收。参见 [Windows 适配情况](docs/windows-compatibility.md)。
+**Windows 桌面版** 直接双击 `dist\BiliTimeMachine\BiliTimeMachine.exe`，同目录的运行组件请一起保留。已打包版本自带界面、Python 和 FFmpeg，无需另装浏览器或开发环境。**归档概览 → 启动与托盘** 中的开机自动静默启动和最小化到托盘默认开启。源码仓库不含二进制包，构建方法见 [Windows 开发交接](WINDOWS-HANDOFF.md)。已实测 Windows 10 x64，Windows 11 待验证。
 
 **在 Mac 上开始自动归档。** 需要 Python 3.9 或更高版本。首次启动会联网安装依赖，FFmpeg 随 `imageio-ffmpeg` 提供。
 

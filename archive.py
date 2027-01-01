@@ -445,7 +445,10 @@ def merge(video, audio, destination, encoding):
     tmp = destination.with_suffix(".tmp.mp4")
     try:
         check_writer()
-        run = subprocess.run(args + [str(tmp)], check=False, capture_output=True, timeout=3600)
+        run = subprocess.run(
+            args + [str(tmp)], check=False, capture_output=True, timeout=3600,
+            creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
+        )
         if run.returncode or not tmp.stat().st_size:
             raise Problem("FFmpeg 音视频合并失败，请检查剩余空间和视频格式")
         check_writer()

@@ -137,6 +137,17 @@
             <small>保存任一格式即可在离线播放器中观看弹幕。</small>
           </section>
         </div>
+        <section class="panel" id="desktopPanel" aria-labelledby="desktopTitle" hidden>
+          <div class="head">
+            <h2 id="desktopTitle"><i data-i="desktop"></i>启动与托盘</h2>
+            <small>仅限本机 · 自动保存</small>
+          </div>
+          <div class="updateChoices">
+            <label class="toggle">开机自动静默启动<input id="autostart" type="checkbox" /><span></span></label>
+            <label class="toggle">最小化到托盘<input id="tray" type="checkbox" /><span></span></label>
+          </div>
+          <small id="desktopNote" role="status"></small>
+        </section>
         <section class="panel" id="updatePanel">
           <div class="head">
             <h2><i data-i="clock"></i>定期更新</h2>

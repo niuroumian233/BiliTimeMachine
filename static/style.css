@@ -1544,9 +1544,11 @@ dialog:has(#archiveDetail) {
   }
 }
 
+#desktopPanel,
 #updatePanel {
   margin-bottom: 20px;
 }
+#desktopPanel .head,
 #updatePanel .head {
   flex-wrap: wrap;
 }

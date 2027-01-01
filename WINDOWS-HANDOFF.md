@@ -14,13 +14,26 @@ py -3.12 -m venv .venv-win
 .\.venv-win\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-3. 双击「启动Bili时光机.cmd」启动。首次直接双击也会建环境和安装依赖。浏览器访问 http://127.0.0.1:17861/ 。改了 Python 代码后，等待后台空闲，双击「停止Bili时光机.cmd」再启动。修改前端后刷新页面。
+3. Windows 源码模式还需要 Node.js 22.12+ 和 npm。首次双击「启动Bili时光机.cmd」会安装锁定的 Electron 依赖。如存在本地构建，启动和停止脚本会优先使用 `dist\BiliTimeMachine\BiliTimeMachine.exe`。需要测试最新源码时，先退出并移走旧构建。保留 `launcher.py --headless` 供仅调试本机服务使用。
 4. 新电脑的 B 站会话、订阅、用户配置和本机数据库独立。先用演示和临时数据测试。登录相关功能另行扫码，避免输出 Cookie。若本机已有同名服务，先确认正在运行的版本和路径。
+
+## 构建 Windows 独立程序
+
+在仓库根目录、完成上述 Python 依赖安装后执行。先移走之前的 `build\service` 和 `dist\BiliTimeMachine`。整个构建目录仅供本地使用，禁止提交二进制包、缓存和用户数据。
+
+```powershell
+.\.venv-win\Scripts\python.exe -m pip install pyinstaller==6.22.3
+npm.cmd --prefix windows ci --no-audit --no-fund
+node --test windows/settings.test.js
+.\.venv-win\Scripts\python.exe windows/build.py
+```
+
+默认构建由 npm 锁定的 Electron 模块获取运行包。也可给 `windows/build.py` 传入对应版本 win32-x64 ZIP 路径，脚本会按该模块内的 SHA-256 校验后解压。应用目录自带 FFmpeg、Python 服务、界面和演示文件，使用原本的 127.0.0.1:17861。桌面入口在 `windows/main.js`，启动项与托盘状态由 `windows/settings.js` 管理。桌面静默模式参数为 `--silent-start`，退出为 `--stop`。本机仅调试服务的参数 `--headless` 不适用于桌面程序。更新源码后需重新构建。
 
 ## 当前状态和优先事项
 
 - Mac 端从源码包解压后通过 103 项自动化测试，另用两套本机数据库和临时 exFAT 映像验证卸载、重新挂载、接管写入、计划传递。Windows 10 x64（19045）使用 Python 3.12.5，在 UTF-8 和 CP936 下各通过 107 项。详见 [Windows 实测记录](docs/windows-compatibility.md)。
-- 下一步在 macOS 复跑修改后的测试（其中 2 项仅在 Windows 运行），在 Windows 11 验证启停和系统集成。Windows 10 仍需核对默认浏览器自动打开、实际扫码和在线归档。请勿将真实凭据写入测试或日志。
+- 下一步在 macOS 复跑修改后的测试（其中 2 项仅在 Windows 运行），在 Windows 11 验证启停和系统集成。Windows 10 仍需核对独立程序登录后自启、实际扫码和在线归档。请勿将真实凭据写入测试或日志。
 - 用可丢弃的缓存库验证中文路径、盘符变化、同盘符换盘、只读副库、任务暂停及恢复、迁移校验与回收站，避免操作唯一副本。验证播放器、弹幕热力图、历史评论和离线链接。保留 macOS 功能。
 - 详细说明见 README.md、docs/guide.md、docs/windows-compatibility.md。后者下半部分为 1.0.0 的历史问题，请以当前代码和实测为准。
 

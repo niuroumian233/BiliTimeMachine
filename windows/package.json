@@ -1,0 +1,10 @@
+{
+  "name": "bilitimemachine",
+  "productName": "Bili时光机",
+  "version": "1.1.0",
+  "main": "main.js",
+  "private": true,
+  "devDependencies": {
+    "electron": "45.8.3"
+  }
+}

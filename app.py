@@ -48,6 +48,7 @@ if ($picker.ShowDialog() -eq 'OK') {
             result = subprocess.run(
                 ["powershell.exe", "-NoProfile", "-STA", "-Command", script],
                 env={**os.environ, "BTM_FOLDER": str(current)},
+                creationflags=subprocess.CREATE_NO_WINDOW,
                 capture_output=True,
                 timeout=300,
                 check=True,
@@ -277,7 +278,7 @@ class Handler(BaseHTTPRequestHandler):
                         target, "video/mp4" if file.endswith("mp4") else "text/html; charset=utf-8"
                     )
             self.send_error(404)
-        except (BrokenPipeError, ConnectionResetError):
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
             return
         except Exception as ex:  # noqa: BLE001 - Only send sanitized errors to the browser.
             self.respond({"error": reason(ex)}, 400)

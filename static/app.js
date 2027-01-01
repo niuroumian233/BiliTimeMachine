@@ -1,6 +1,7 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
 const paths = {
+  desktop: "M4 4h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V6q0-2 2-2M12 18v3M8 21h8",
   clock: "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2",
   user: "M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0",
   layers: "m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5",
@@ -867,6 +868,35 @@ function runtimeDisconnected() {
   $("nextScan").textContent = "等待重新连接";
   $("manageStorage").disabled = true;
   $("summary").textContent = "无法获取实时状态，以下为上次连接时的信息。";
+}
+
+if (window.biliDesktop) {
+  const keys = ["autostart", "tray"];
+  function paintDesktop(options) {
+    $("desktopPanel").hidden = false;
+    for (const key of keys) $(key).checked = options[key];
+    $("desktopNote").textContent = options.warning || [
+      options.autostart ? "登录 Windows 后在后台运行，不弹出窗口。" : "",
+      options.tray ? "单击托盘图标恢复窗口，右键可退出程序。" : "最小化时保留任务栏窗口。",
+    ].join("");
+    $("desktopNote").classList.toggle("warn", Boolean(options.warning));
+  }
+  window.biliDesktop.settings().then(paintDesktop).catch(() => toast("无法读取桌面设置"));
+  for (const key of keys) {
+    $(key).onchange = action(async () => {
+      const enabled = $(key).checked;
+      for (const id of keys) $(id).disabled = true;
+      try {
+        paintDesktop(await window.biliDesktop.settings(key, enabled));
+        toast("启动与托盘设置已保存");
+      } catch {
+        $(key).checked = !enabled;
+        toast("无法保存，请检查本机启动项和文件权限");
+      } finally {
+        for (const id of keys) $(id).disabled = false;
+      }
+    });
+  }
 }
 
 function paint() {
