@@ -74,6 +74,15 @@ class PortableTests(unittest.TestCase):
     def apply(self, m, p, scope="all", paths=None):
         m.action("set-updates", {"plan": p, "scope": scope, "paths": paths, "apply_existing": True})
 
+    def test_legacy_default_progress(self):
+        data = self.read()
+        data["progress"]["plan"]["points"] = updates._LEGACY_DEFAULT_POINTS
+        self.meta.write_text(json.dumps(data), encoding="utf-8")
+        b = Monitor(self.base / "主库B", self.base / "privateB")
+        self.attach(b)
+        self.assertEqual(self.status(b)["update_plan"], data["progress"]["plan"])
+        self.assertEqual(b.update_info["presets"], [updates.DEFAULT_PLAN])
+
     def test_two_devices_handoff_and_restore(self):
         a = self.a
         a.user = {"uid": 42}

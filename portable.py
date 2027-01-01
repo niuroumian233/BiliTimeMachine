@@ -44,7 +44,7 @@ def check(remote, at):
     for key in ("archive", "token"):
         if not isinstance(remote[key], str) or UUID(remote[key]).hex != remote[key]:
             raise ValueError
-    spec = updates.validate_plan(remote["plan"])
+    spec = updates.validate_plan(remote["plan"], allow_legacy_default=True)
     if set(remote["tasks"]) != {k for k in updates.LABELS if spec[k]}:
         raise ValueError
 

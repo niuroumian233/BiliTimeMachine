@@ -64,9 +64,10 @@ class UpdateTests(unittest.TestCase):
         self.assertEqual(set(self.current()["update_tasks"]), {"metadata", "comments", "danmaku"})
         points = self.current()["update_plan"]["points"]
         times = updates.timeline(stamp(self.origin), points)
-        self.assertEqual(times[:6], [self.origin + n * 3600 for n in (1, 6, 12, 24, 48, 168)])
+        hours = (1, 2, 4, 6, 12, 24, 48, 168)
+        self.assertEqual(times[:8], [self.origin + n * 3600 for n in hours])
         self.assertEqual(
-            [datetime.fromtimestamp(t) for t in times[6:]],
+            [datetime.fromtimestamp(t) for t in times[8:]],
             [
                 datetime(2024, 2, 29, 12),
                 datetime(2024, 7, 31, 12),
@@ -78,6 +79,37 @@ class UpdateTests(unittest.TestCase):
             updates.timeline("2024-02-29T12:00:00", [[1, "year"]]),
             [datetime(2025, 2, 28, 12).timestamp()],
         )
+
+    def test_default_early_updates(self):
+        for hour, following in ((1, 2), (2, 4), (4, 6)):
+            self.advance(hour)
+            tasks = updates.due_tasks(self.m.state, self.now.return_value)
+            self.assertEqual({t["kind"] for t in tasks}, set(updates.LABELS))
+            for task in tasks:
+                updates.finish(self.m.state, task, True)
+            for task in self.current()["update_tasks"].values():
+                self.assertEqual(task["due"], self.origin + following * 3600)
+
+    def test_upgrade_only_default_template(self):
+        m = self.m
+        custom = plan(metadata=False)
+        self.apply(custom, False)
+        legacy = dict(updates.DEFAULT_PLAN, comments=False, points=updates._LEGACY_DEFAULT_POINTS)
+        spec = json.dumps(legacy, ensure_ascii=False)
+        with connect(m.state) as db:
+            db.execute("UPDATE update_presets SET spec=? WHERE name=?", (spec, updates.DEFAULT_NAME))
+            updates.assign(db, BV, stamp(self.origin), spec, self.origin + 3600)
+        before = self.current()
+        for _ in range(2):
+            updates.initialize(m.state)
+            m.schedule_reviews()
+            self.assertEqual(m.update_info["active"], custom["name"])
+            self.assertEqual(
+                m.update_info["presets"], [dict(updates.DEFAULT_PLAN, comments=False), custom]
+            )
+            self.assertEqual(self.current(), before)
+        with self.assertRaises(Problem):
+            self.apply(legacy)
 
     def test_saved_options_and_two_scopes(self):
         m = self.m

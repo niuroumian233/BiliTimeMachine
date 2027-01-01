@@ -11,13 +11,14 @@ from bili import Problem
 LABELS = {"metadata": "视频信息", "danmaku": "弹幕", "comments": "评论区"}
 UNITS = {"minute": 1, "hour": 60, "day": 1440, "week": 10080, "month": 43200, "year": 518400}
 DEFAULT_NAME = "默认方案"
+_LONG_TERM_POINTS = [[1, "week"], [1, "month"], [6, "month"], [1, "year"], [2, "year"]]
+_LEGACY_DEFAULT_POINTS = [[h, "hour"] for h in (1, 6, 12, 24, 48)] + _LONG_TERM_POINTS
 DEFAULT_PLAN = {
     "name": DEFAULT_NAME,
     "comments": True,
     "danmaku": True,
     "metadata": True,
-    "points": [[h, "hour"] for h in (1, 6, 12, 24, 48)]
-    + [[1, "week"], [1, "month"], [6, "month"], [1, "year"], [2, "year"]],
+    "points": [[h, "hour"] for h in (1, 2, 4, 6, 12, 24, 48)] + _LONG_TERM_POINTS,
 }
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS update_presets(name TEXT PRIMARY KEY, spec TEXT NOT NULL, active INTEGER NOT NULL);
@@ -30,7 +31,7 @@ CREATE INDEX IF NOT EXISTS by_update_due ON update_tasks(paused,due);
 """
 
 
-def validate_plan(plan):
+def validate_plan(plan, *, allow_legacy_default=False):
     if not isinstance(plan, dict) or set(plan) != {"name", "points", *LABELS}:
         raise Problem("请检查更新方案")
     name = plan["name"]
@@ -64,7 +65,8 @@ def validate_plan(plan):
         seen.add(key)
     points = sorted(points, key=lambda p: p[0] * UNITS[p[1]])
     if name.strip() == DEFAULT_NAME and points != DEFAULT_PLAN["points"]:
-        raise Problem("默认方案的时间点固定，请另存为新方案")
+        if not allow_legacy_default or points != _LEGACY_DEFAULT_POINTS:
+            raise Problem("默认方案的时间点固定，请另存为新方案")
     return dict(plan, name=name.strip(), points=points)
 
 
@@ -96,6 +98,15 @@ def initialize(state):
             "INSERT OR IGNORE INTO update_presets VALUES(?,?,1)",
             (DEFAULT_NAME, json.dumps(DEFAULT_PLAN)),
         )
+        # Upgrade only the template. Each video owns its schedule and progress.
+        row = db.execute("SELECT spec FROM update_presets WHERE name=?", (DEFAULT_NAME,)).fetchone()
+        preset = json.loads(row["spec"])
+        if preset["points"] == _LEGACY_DEFAULT_POINTS:
+            preset["points"] = DEFAULT_PLAN["points"]
+            db.execute(
+                "UPDATE update_presets SET spec=? WHERE name=?",
+                (json.dumps(preset, ensure_ascii=False), DEFAULT_NAME),
+            )
 
 
 def assign(db, bv, cached_at, spec, after):
