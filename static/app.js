@@ -865,22 +865,25 @@ async function refresh(force = false) {
   )
     await render();
 }
-async function save() {
+function validateDraft() {
   if (!$("interval").checkValidity() || !draft.interval) throw Error("扫描周期应为 1 至 43200 分钟的整数");
   if (draft.enabled && !state.user) throw Error("请先扫码登录，再开启自动扫描");
   if (draft.enabled && !draft.folders.length && !draft.creators.length)
     throw Error("请勾选收藏夹或添加 UP 主");
+}
+
+async function save() {
+  validateDraft();
   if (
     draft.enabled &&
     draft.folders.length &&
     draft.history &&
     !confirm("保存后将立即扫描并下载所选收藏夹中全部未归档的视频，可能占用较多磁盘空间。确定继续？")
   )
-    return false;
+    return;
   await api("save", draft);
   await refresh(true);
   toast("设置已保存");
-  return true;
 }
 $("save").onclick = action(save);
 async function login() {
@@ -969,17 +972,32 @@ $("main").onclick = action(async () => {
     $("choose").focus();
     return toast("请先选择收藏夹或添加 UP 主");
   }
-  if (dirty) {
-    if (!(await save()) || state.cfg.enabled) return;
+  if (dirty) validateDraft();
+  const cfg = dirty ? draft : undefined;
+  async function scan(history) {
+    await api("scan", { history, cfg });
+    await refresh(true);
   }
-  if (
-    state.cfg.folders.length &&
-    state.cfg.history &&
-    !confirm("此次将补齐收藏夹中所有未归档的视频，确定继续？")
-  )
-    return;
-  await api("scan", {});
-  await refresh();
+  if (!draft.folders.length) return scan(false);
+
+  modal(
+    "本次也下载以前的收藏吗？",
+    `<p>将扫描 ${draft.folders.length} 个目标收藏夹。缓存库中已有的视频会自动跳过，不会重复下载。</p>
+     <p>选择「包含历史收藏」会下载所有尚未缓存的收藏视频，可能占用较多磁盘空间。</p>
+     <p>${dirty ? "开始扫描时会保存页面上的设置。" : ""}本次选择不会改变自动扫描的缓存范围。</p>
+     <div class="diskOps">
+       <button id="cancelScan" class="link">取消</button>
+       <button id="scanNew" class="primary" autofocus>仅下载新增</button>
+       <button id="scanHistory">包含历史收藏</button>
+     </div>`,
+  );
+  $("cancelScan").onclick = () => dialog.close();
+  for (const [id, history] of [["scanNew", false], ["scanHistory", true]]) {
+    $(id).onclick = action(async () => {
+      dialog.close();
+      await scan(history);
+    });
+  }
 });
 $("choose").onclick = action(async () => {
   if (!state.user) return login();

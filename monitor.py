@@ -478,6 +478,26 @@ class Monitor:
         if self.busy:
             raise Problem("扫描正在进行，请先停止或等待完成")
 
+    def save_settings(self, cfg):
+        if self.user:
+            removed = {c["uid"] for c in self.cfg["creators"]} - {
+                c["uid"] for c in cfg["creators"]
+            }
+            for mid in removed:
+                remove_creator(self.state, self.user["uid"], int(mid))
+        if any(self.cfg[k] != cfg[k] for k in ("folder", "folders", "creators")):
+            self.last, self.status = "", ""
+        self.cfg = cfg
+        if cfg["creators"]:
+            portable.sync(self)
+        self.schedule_reviews()
+        self.due = time.time() if cfg["enabled"] and self.user else 0
+        self.store()
+        self.log(
+            "info",
+            "已保存设置" + ("，自动扫描已开启" if cfg["enabled"] else "，自动扫描已关闭"),
+        )
+
     def action(self, name, payload):
         with self.lock:
             if name == "stop":
@@ -623,27 +643,14 @@ class Monitor:
                     self.log("info", f"主缓存位置 · {path} · 旧缓存库 {len(old)} 个")
                 return self.locate()
             elif name == "save":
-                cfg = validate(payload)
-                if self.user:
-                    removed = {c["uid"] for c in self.cfg["creators"]} - {
-                        c["uid"] for c in cfg["creators"]
-                    }
-                    for mid in removed:
-                        remove_creator(self.state, self.user["uid"], int(mid))
-                if any(self.cfg[k] != cfg[k] for k in ("folder", "folders", "creators")):
-                    self.last, self.status = "", ""
-                self.cfg = cfg
-                if cfg["creators"]:
-                    portable.sync(self)
-                self.schedule_reviews()
-                self.due = time.time() if cfg["enabled"] and self.user else 0
-                self.store()
-                self.log(
-                    "info",
-                    "已保存设置" + ("，自动扫描已开启" if cfg["enabled"] else "，自动扫描已关闭"),
-                )
+                self.save_settings(validate(payload))
             elif name == "scan":
-                self.start()
+                if not isinstance(payload, dict) or (
+                    "history" in payload and type(payload["history"]) is not bool
+                ):
+                    raise Problem("本次扫描范围无效")
+                cfg = validate(payload["cfg"]) if "cfg" in payload else None
+                self.start(history=payload.get("history"), cfg=cfg)
             elif name == "refresh-comments":
                 bv = payload.get("bvid")
                 if not isinstance(bv, str) or not BV.fullmatch(bv):
@@ -830,12 +837,16 @@ class Monitor:
             elif download:
                 self.start()
 
-    def start(self, reviews_only=False, manual_review=None, timed=False):
+    def start(self, reviews_only=False, manual_review=None, timed=False, *, history=None, cfg=None):
         self.idle()
         if not self.user:
             raise Problem("请先扫码登录")
-        if not reviews_only and not any(self.cfg[k] for k in ("folder", "folders", "creators")):
+        settings = self.cfg if cfg is None else cfg
+        if not reviews_only and not any(settings[k] for k in ("folder", "folders", "creators")):
             raise Problem("请先选择收藏夹或添加 UP 主")
+        if cfg is not None:
+            # Save and start under the same lock so the scheduler cannot start a second scan.
+            self.save_settings(cfg)
         self.timed_only = timed
         self.manual_review = manual_review
         self.reviews_only = reviews_only
@@ -844,7 +855,7 @@ class Monitor:
         if not reviews_only:
             self.due = 0
         self.cancel.clear()
-        threading.Thread(target=self.run, daemon=True).start()
+        threading.Thread(target=self.run, kwargs={"history": history}, daemon=True).start()
 
     def report(self, text):
         if self.cancel.is_set():
@@ -883,7 +894,7 @@ class Monitor:
             self.schedule_reviews()
             return True
 
-    def scan(self, api):
+    def scan(self, api, *, history=None):
         if self.reviews_only:
             if self.resolve_volumes() or self.disks.changed:
                 self.locate()
@@ -914,6 +925,7 @@ class Monitor:
         if self.reviews_only:
             return self.update_reviews(api, uid)
         targets = cfg["folders"] or ([{"id": 0, "name": cfg["folder"]}] if cfg["folder"] else [])
+        include_history = cfg["history"] if history is None else history
         todo = {}
         checked = failures = 0
 
@@ -963,14 +975,14 @@ class Monitor:
                     uid,
                     fid,
                     videos,
-                    cfg["history"],
+                    include_history,
                     requested(cfg),
                     redownload,
                 )
-                if first and not cfg["history"]:
+                if first and not include_history:
                     self.log(
                         "info",
-                        f"已记录「{name}」的 {len(videos)} 个已有视频，之后只缓存新增",
+                        f"已记录「{name}」的 {len(videos)} 个已有视频，本次仅扫描新增收藏",
                     )
                 add(fid, name, jobs)
             except Exception as ex:  # noqa: BLE001 - isolate a source failure
@@ -1160,12 +1172,12 @@ class Monitor:
                 done += 1
         return f"定期更新 · 完成 {done} 项，失败 {failed} 项", failed
 
-    def run(self):
+    def run(self, *, history=None):
         api = None
         interrupted = True
         try:
             api = Bili(self.jar)
-            message, failures = self.scan(api)
+            message, failures = self.scan(api, history=history)
             interrupted = False
             level = "warn" if failures else "ok"
         except Stopped:

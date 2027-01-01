@@ -77,6 +77,11 @@ def sample_archive(m, rows):
     return folder
 
 
+def run_worker(thread):
+    worker = thread.call_args.kwargs
+    worker["target"](**worker["kwargs"])
+
+
 class Features(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
@@ -101,6 +106,64 @@ class Features(unittest.TestCase):
         )
         self.assertIn("<title>山湖晨光 · 一叶轻帆穿过晨雾 · Bili时光机</title>", html)
         self.assertNotIn('id="originalVideo"', (DEMO / "index.html").read_text(encoding="utf-8"))
+
+    def test_manual_history_skips_cached_and_does_not_change_next_scan(self):
+        m = self.m
+        sample_archive(m, [])
+        m.cfg = dict(DEFAULT, folders=FOLDERS, enabled=True, danmaku_xml=False)
+        self.api.favorites.return_value = {BV: (10, "已有"), OLD: (20, "历史")}
+        with (
+            patch("monitor.threading.Thread") as thread,
+            patch("monitor.Bili", return_value=self.api),
+            patch("monitor.cache", return_value="") as cache,
+        ):
+            m.action("scan", {"history": True})
+            run_worker(thread)
+            cache.assert_called_once()
+            self.assertEqual(cache.call_args.args[1], OLD)
+            self.assertEqual(cache.call_args.args[4]["folder"], "音乐、自然")
+            self.assertFalse(m.cfg["history"])
+            self.assertGreater(m.due, 0)
+            m.due = 1
+            m.tick()
+            run_worker(thread)
+            cache.assert_called_once()
+            self.assertEqual(self.api.favorites.call_count, 4)
+
+    def test_manual_new_only_saves_draft_without_starting_second_scan(self):
+        m = self.m
+        cfg = dict(DEFAULT, folders=FOLDERS[:1], enabled=True, history=True, interval=45)
+        self.api.favorites.return_value = {OLD: (10, "历史")}
+        with (
+            patch("monitor.threading.Thread") as thread,
+            patch("monitor.Bili", return_value=self.api),
+            patch("monitor.cache", return_value="") as cache,
+        ):
+            m.action("scan", {"cfg": cfg, "history": False})
+            m.tick()
+            thread.assert_called_once()
+            run_worker(thread)
+            cache.assert_not_called()
+            with connect(m.state) as db:
+                saved = json.loads(db.execute("SELECT value FROM settings").fetchone()[0])
+            self.assertTrue(saved["cfg"]["history"])
+            self.assertEqual(saved["cfg"]["interval"], 45)
+            m.action("scan", {})
+            run_worker(thread)
+            cache.assert_called_once()
+            self.assertEqual(cache.call_args.args[1], OLD)
+
+    def test_invalid_manual_scope_does_not_save_or_start(self):
+        cfg = dict(DEFAULT, folders=FOLDERS, enabled=True)
+        original = self.m.cfg.copy()
+        with patch("monitor.threading.Thread") as thread:
+            for value in (1, "false", None, []):
+                with self.subTest(value=value), self.assertRaises(Problem):
+                    self.m.action("scan", {"history": value, "cfg": cfg})
+            with self.assertRaises(Problem):
+                self.m.action("scan", {"history": True, "cfg": dict(cfg, folders=[])})
+            thread.assert_not_called()
+        self.assertEqual(self.m.cfg, original)
 
     def test_multiple_sources(self):
         m = self.m
