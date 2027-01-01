@@ -2,9 +2,21 @@
 
 import os
 import plistlib
+import stat
 import subprocess
 from functools import lru_cache
 from pathlib import Path
+
+
+def directory_link(path):
+    """Windows junctions redirect directory access but are not symbolic links."""
+    if os.name != "nt":
+        return path.is_symlink()
+    try:
+        info = path.lstat()
+    except (FileNotFoundError, NotADirectoryError):
+        return False
+    return stat.S_ISLNK(info.st_mode) or info.st_reparse_tag == stat.IO_REPARSE_TAG_MOUNT_POINT
 
 
 def disk_info(target):
@@ -85,8 +97,10 @@ def mounted_path(root, saved):
         for drive in windows_drives():
             if windows_guid(drive) == saved["volume_uuid"]:
                 try:
-                    path = (drive / saved["relative"]).resolve(strict=True)
-                    if path.is_relative_to(drive) and path.is_dir():
+                    # A registered library must not silently follow a new junction.
+                    candidate = drive / saved["relative"]
+                    path = candidate.resolve(strict=True)
+                    if path == candidate and path.is_relative_to(drive) and path.is_dir():
                         return path
                 except (OSError, RuntimeError):
                     continue

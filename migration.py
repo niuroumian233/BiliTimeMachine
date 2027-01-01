@@ -12,7 +12,7 @@ from archive import connect, folder_bvid, record_folder, write
 from bili import Problem
 from locations import available, check_storage_paths, complete, plain, recover
 from storage import MARKER, claim, read_marker
-from volumes import volume
+from volumes import directory_link, volume
 
 
 def identity(path):
@@ -30,7 +30,10 @@ def inventory(folder):
         for name in sorted(dirs + names):
             path = Path(directory) / name
             mode = path.lstat().st_mode
-            if not (stat.S_ISREG(mode) or stat.S_ISDIR(mode) and not os.path.ismount(path)):
+            if not (
+                stat.S_ISREG(mode)
+                or stat.S_ISDIR(mode) and not directory_link(path) and not os.path.ismount(path)
+            ):
                 raise Problem(f"归档内有链接、挂载点或特殊文件，无法迁移 · {name}")
             files[path.relative_to(folder)] = None if stat.S_ISDIR(mode) else identity(path)
     return files
@@ -58,7 +61,7 @@ def destinations(roots, selected, target, merge):
             name = root.name or "Bili时光机"
             dest = target / name
             n = 2
-            while dest.exists() or dest.is_symlink() or dest.name.casefold() in used:
+            while dest.exists() or directory_link(dest) or dest.name.casefold() in used:
                 dest = target / f"{name} ({n})"
                 n += 1
             used.add(dest.name.casefold())
@@ -333,7 +336,7 @@ def execute(m, payload, token):
                 markers[dst] = read_marker(dst)
             info = {str(r): m.volumes.get(str(r)) or volume(r) for r in roots}
             for i, (_, dest, _, _, _) in enumerate(entries, 1):
-                if dest.exists() or dest.is_symlink():
+                if dest.exists() or directory_link(dest):
                     raise Problem("目标出现同名目录，已取消迁移")
                 tmp = Path(staging) / str(i)
                 tmp.rename(dest)

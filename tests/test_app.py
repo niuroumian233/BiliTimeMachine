@@ -322,7 +322,7 @@ class LocalTests(unittest.TestCase):
         nodes = parse(XML, 20)
         for mode in (4, 5, 6, 7):
             nodes.extend(parse(XML.replace(b",1,25,", f",{mode},25,".encode()), 20))
-        ass.write_text(render_ass(nodes))
+        ass.write_text(render_ass(nodes), encoding="utf-8")
         xml.write_bytes(XML)
         track = playback_track(self.path, part)
         self.assertEqual(track["format"], "XML")
@@ -516,7 +516,7 @@ class LocalTests(unittest.TestCase):
         self.assertEqual(r["封面路径"], BV + "_标题/cover.jpg")
         self.assertEqual((destination / r["封面路径"]).read_bytes(), cover)
         self.assertFalse((m.root / BV).exists())
-        html = (destination / r["离线网页"]).read_text()
+        html = (destination / r["离线网页"]).read_text(encoding="utf-8")
         self.assertIn("&lt;script&gt;", html)
         self.assertIn("评论 &amp; 正文", html)
         self.assertIn('poster="cover.jpg"', html)
@@ -563,7 +563,7 @@ class LocalTests(unittest.TestCase):
             self.assertEqual(api.comments.call_count, 2)
             m.cfg.update(danmaku_xml=False, danmaku_ass=False)
             m.scan(api)
-            html = (destination / r["离线网页"]).read_text()
+            html = (destination / r["离线网页"]).read_text(encoding="utf-8")
             self.assertIn("评论 &amp; 正文", html)
             for suffix in ("ass", "xml"):
                 file = video.with_suffix("." + suffix)
@@ -572,7 +572,7 @@ class LocalTests(unittest.TestCase):
                 self.assertIn("attachment", response.headers["content-disposition"])
                 self.assertEqual(response.content, file.read_bytes())
             previous = destination / r["离线网页"]
-            previous.write_text("旧页面")
+            previous.write_text("旧页面", encoding="utf-8")
             video.with_suffix(".xml").write_bytes(
                 b'<i><d p="0,5,25,0">&lt;/script&gt;&lt;script&gt;</d></i>'
             )
@@ -583,7 +583,7 @@ class LocalTests(unittest.TestCase):
             self.assertIn("UID 3", modern)
             self.assertIn('href="http://127.0.0.1:17861/#home"', modern)
             self.assertIn(BV, modern)
-            self.assertEqual(previous.read_text(), "旧页面")
+            self.assertEqual(previous.read_text(encoding="utf-8"), "旧页面")
 
 
 if __name__ == "__main__":

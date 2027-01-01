@@ -19,11 +19,12 @@ from archive import (
 )
 from bili import Problem
 from inventory import legacy_history, portable_fields
+from volumes import directory_link
 
 
 def available(root):
     try:
-        return not root.is_symlink() and root.is_dir()
+        return not directory_link(root) and root.is_dir()
     except OSError:
         return False
 
@@ -229,7 +230,7 @@ def rename_legacy(library):
                 ):
                     continue
                 new = old.with_name(video_folder_name(record["bvid"], record["title"]))
-                if new.exists() or new.is_symlink():
+                if new.exists() or directory_link(new):
                     raise Problem(f"{record['bvid']} 的目标目录已存在，未覆盖")
                 old.rename(new)
                 renamed.append((old, new))
@@ -237,7 +238,7 @@ def rename_legacy(library):
                     raise Problem("缓存记录已变更，取消改名")
     except BaseException:
         for old, new in reversed(renamed):
-            if not old.exists() and not old.is_symlink():
+            if not old.exists() and not directory_link(old):
                 new.rename(old)
         raise
     return len(renamed)

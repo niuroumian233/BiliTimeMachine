@@ -187,17 +187,17 @@ class UpdateTests(unittest.TestCase):
         api.danmaku.side_effect = xml
         refresh_danmaku(api, self.m.library, BV, ("xml", "ass"), Mock())
         self.assertEqual((self.folder / "P001-1.xml").read_bytes(), xml(1))
-        self.assertIn("新版弹幕2", (self.folder / "P002-2.ass").read_text())
-        self.assertIn("新版弹幕1", (self.folder / "index.html").read_text())
+        self.assertIn("新版弹幕2", (self.folder / "P002-2.ass").read_text(encoding="utf-8"))
+        self.assertIn("新版弹幕1", (self.folder / "index.html").read_text(encoding="utf-8"))
         self.assertIn(
             old, [f.read_bytes() for f in (self.folder / "danmaku-history").glob("*.xml")]
         )
         api.streams.assert_not_called()
         api.danmaku.side_effect = lambda cid: xml(cid).replace("新版".encode(), "另一版".encode())
         refresh_danmaku(api, self.m.library, BV, ("ass",), Mock())
-        part = json.loads((self.folder / "parts.json").read_text())[0]
+        part = json.loads((self.folder / "parts.json").read_text(encoding="utf-8"))[0]
         self.assertEqual(playback_track(self.folder, part)["format"], "ASS")
-        self.assertIn("另一版弹幕1", (self.folder / "index.html").read_text())
+        self.assertIn("另一版弹幕1", (self.folder / "index.html").read_text(encoding="utf-8"))
 
     def test_metadata_preserves_snapshot_and_history(self):
         self.apply(plan(danmaku=False, comments=False))

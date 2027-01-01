@@ -6,6 +6,7 @@ import unicodedata
 from xml.etree import ElementTree
 
 from bili import Problem
+from volumes import directory_link
 
 FORMATS = ("xml", "ass")
 
@@ -38,7 +39,7 @@ def merge_snapshots(folder, part, nodes):
     path = (folder / name).with_suffix(".xml")
     history = folder / "danmaku-history"
     snapshots = [path]
-    if history.is_dir() and not history.is_symlink():
+    if not directory_link(history) and history.is_dir():
         snapshots += sorted(history.glob(path.stem + ".*.xml"), key=lambda p: p.name)
     result = []
     seen = set()

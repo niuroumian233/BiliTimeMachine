@@ -1,4 +1,4 @@
-"""Run locally on macOS with .venv/bin/python app.py"""
+"""Local dashboard and media server for macOS and Windows."""
 
 import base64
 import hashlib
@@ -15,6 +15,7 @@ from urllib.parse import parse_qs, urlsplit
 from archive import COVER_TYPES, cached_player, connect
 from bili import Problem, reason
 from launcher import directories
+from locations import available
 from monitor import Monitor
 from release import RELEASES, VERSION, check_release
 from replies import ASSET
@@ -238,7 +239,7 @@ class Handler(BaseHTTPRequestHandler):
             asset = re.fullmatch(r"/media/(BV[A-Za-z0-9]{10})/(assets/.*)", path)
             if asset and ASSET.fullmatch(asset[2]):
                 folder = m.media_folder(asset[1], asset[2])
-                if folder and not folder.is_symlink() and not (folder / "assets").is_symlink():
+                if folder and available(folder) and available(folder / "assets"):
                     target = folder / asset[2]
                     if target.is_file() and not target.is_symlink():
                         return self.stream(target, COVER_TYPES["cover" + target.suffix])
@@ -252,14 +253,14 @@ class Handler(BaseHTTPRequestHandler):
                 if file.startswith("cover.") and file not in COVER_TYPES:
                     return self.send_error(404)
                 folder = m.media_folder(bv, file)
-                if folder and not folder.is_symlink() and file == "index.html":
+                if folder and available(folder) and file == "index.html":
                     rendered = cached_player(m.library, folder, bv)
                     if rendered is not None:
                         blob = rendered.encode("utf-8")
                         self.headers_for(200, "text/html; charset=utf-8", len(blob))
                         self.wfile.write(blob)
                         return
-                if folder and not folder.is_symlink() and (folder / file).is_file():
+                if folder and available(folder) and (folder / file).is_file():
                     target = folder / file
                     if target.is_symlink():
                         return self.send_error(404)

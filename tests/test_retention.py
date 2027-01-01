@@ -40,7 +40,7 @@ class RetentionTests(unittest.TestCase):
     def update(self, rows, note="成功", limit=0):
         self.api.comments.return_value = (rows, note)
         refresh_comments(self.api, self.m.library, BV, limit, Mock())
-        return json.loads(self.current.read_text())
+        return json.loads(self.current.read_text(encoding="utf-8"))
 
     def test_multiple_rounds_and_reappearance(self):
         original = self.current.read_bytes()
@@ -49,7 +49,7 @@ class RetentionTests(unittest.TestCase):
         self.assertEqual([r["id"] for r in second], [5, 3, 1, 4, 2])
         self.assertEqual(sum("retained_since" in r for r in second), 4)
         self.assertEqual(self.backup.read_bytes(), original)
-        html = (self.folder / "index.html").read_text()
+        html = (self.folder / "index.html").read_text(encoding="utf-8")
         self.assertEqual(html.count("历史留存 · 本次未获取"), 4)
         self.assertIn("评论 4", html)
         with connect(self.m.library) as db:
@@ -72,12 +72,12 @@ class RetentionTests(unittest.TestCase):
         r = sample_row()
         r["assets"] = {r["pictures"][0]: "assets/" + "9" * 64 + ".jpg"}
         r["id"] = 80
-        self.backup.write_text(json.dumps([r]))
+        self.backup.write_text(json.dumps([r]), encoding="utf-8")
         first = self.update([self.a])
         old = next(row for row in first if row["id"] == 80)
         self.assertEqual(old["assets"], r["assets"])
         self.assertEqual(old["medal"], r["medal"])
-        html = (self.folder / "index.html").read_text()
+        html = (self.folder / "index.html").read_text(encoding="utf-8")
         self.assertIn("9" * 64 + ".jpg", html)
         self.assertIn("山湖 · 17", html)
         self.assertIn("space.bilibili.com/88", html)
@@ -90,7 +90,7 @@ class RetentionTests(unittest.TestCase):
         self.assertEqual(
             [r["text"] for r in out[0]["previous_versions"]], ["评论 1", "第二次 <文本>"]
         )
-        html = (self.folder / "index.html").read_text()
+        html = (self.folder / "index.html").read_text(encoding="utf-8")
         self.assertIn("查看原有内容", html)
         self.assertIn("第二次 &lt;文本&gt;", html)
         self.assertNotIn("第二次 <文本>", html)
@@ -115,7 +115,7 @@ class RetentionTests(unittest.TestCase):
         cfg = dict(DEFAULT, danmaku_xml=False, danmaku_ass=False)
         for size in (3, 4):
             cache(self.api, BV, self.m.root, self.m.library, cfg, Mock())
-            self.assertEqual(len(json.loads(self.current.read_text())), size)
+            self.assertEqual(len(json.loads(self.current.read_text(encoding="utf-8"))), size)
         with connect(self.m.library) as db:
             self.assertEqual(
                 tuple(db.execute("SELECT comment_count,comments_pending FROM videos").fetchone()),
@@ -129,7 +129,7 @@ class RetentionTests(unittest.TestCase):
         self.assertEqual(again[1]["retained_since"], "T1")
 
     def test_damaged_local_json_not_overwritten(self):
-        self.current.write_text("{")
+        self.current.write_text("{", encoding="utf-8")
         with self.assertRaises(ValueError):
             self.update([reply(3)])
-        self.assertEqual(self.current.read_text(), "{")
+        self.assertEqual(self.current.read_text(encoding="utf-8"), "{")

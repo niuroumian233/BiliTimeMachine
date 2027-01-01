@@ -11,7 +11,7 @@ import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from contextvars import ContextVar, copy_context
-from datetime import datetime
+from datetime import datetime, timezone
 from html import escape
 from pathlib import Path
 from string import Template
@@ -32,7 +32,7 @@ from inventory import (
     validate_detail,
 )
 from replies import ASSET, image_urls, merge_comments, profile, render_comment
-from volumes import volume
+from volumes import directory_link, volume
 
 COVER_TYPES = {
     "cover.jpg": "image/jpeg",
@@ -75,7 +75,9 @@ FROM videos;
 
 
 def stamp(t=None):
-    d = datetime.now() if t is None else datetime.fromtimestamp(t)
+    # A naive astimezone() can probe the previous day for DST, outside Windows'
+    # supported time range for comments dated near the Unix epoch.
+    d = datetime.now(timezone.utc) if t is None else datetime.fromtimestamp(t, timezone.utc)
     return d.astimezone().isoformat(timespec="seconds")
 
 
@@ -211,7 +213,7 @@ def download_folder(root, bv, title):
     for candidate in root.iterdir():
         if folder_bvid(candidate.name) != bv:
             continue
-        if candidate.is_symlink() or not candidate.is_dir():
+        if directory_link(candidate) or not candidate.is_dir():
             raise Problem("视频目录无效，请检查缓存保存位置")
         if (candidate / "index.html").exists():
             raise Problem("目标文件夹已有同名归档，请先重新识别缓存库")
@@ -221,7 +223,7 @@ def download_folder(root, bv, title):
             partial.append(candidate)
     check_writer()
     if partial:
-        if len(partial) > 1 or folder.exists() or folder.is_symlink():
+        if len(partial) > 1 or folder.exists() or directory_link(folder):
             raise Problem("存在同一 BV 号的多个未完成目录，请检查缓存位置")
         partial[0].rename(folder)
     check_writer()
@@ -317,7 +319,7 @@ def save_assets(folder, rows, report):
     if not urls:
         return 0
     dest = folder / "assets"
-    if dest.is_symlink():
+    if directory_link(dest):
         raise Problem("评论图片目录无效")
     check_writer()
     dest.mkdir(exist_ok=True)
@@ -769,7 +771,7 @@ def cache(api, bv, root, dbfile, cfg, report):
     item = None
     if existing:
         folder = record_folder(existing)
-        if folder.is_symlink() or not folder.is_dir():
+        if directory_link(folder) or not folder.is_dir():
             raise Problem("原缓存目录不可用，请检查磁盘连接和目录位置")
         m = dict(existing)
         parts = json.loads(m["parts_json"])
@@ -876,7 +878,7 @@ def refresh_comments(api, library, bv, limit, report, *, fetch_metadata=True, to
     if not record:
         raise Problem("找不到原视频记录")
     folder = record_folder(record)
-    if folder.is_symlink() or not folder.is_dir():
+    if directory_link(folder) or not folder.is_dir():
         raise Problem("缓存目录不可用")
     try:
         rows, note = api.comments(record["aid"], limit, report, record["comment_count"])
@@ -937,7 +939,7 @@ def checksum(path, report, label):
 
 def verify_video(library, m, report):
     folder = record_folder(m)
-    if folder.is_symlink() or not folder.is_dir():
+    if directory_link(folder) or not folder.is_dir():
         raise Problem("缓存目录不可用")
     parts = json.loads(m["parts_json"])
     if not parts:
@@ -994,7 +996,7 @@ def enrich(api, m, folder, initial_item=None):
     if folder and avatar and isinstance(avatar, str) and not m.get("uploader_avatar"):
         dest = folder / "assets"
         try:
-            if not dest.is_symlink():
+            if not directory_link(dest):
                 check_writer()
                 dest.mkdir(exist_ok=True)
                 blob = fetch_picture(avatar, httpx.stream)
@@ -1033,7 +1035,7 @@ def record_memberships(api, library, m):
 
 def update_metadata(api, library, m):
     folder = record_folder(m)
-    local = not folder.is_symlink() and folder.is_dir()
+    local = not directory_link(folder) and folder.is_dir()
     before = (
         m.get("uploader_avatar"),
         m.get("uploader_sign"),
@@ -1073,13 +1075,13 @@ def refresh_danmaku(api, library, bv, formats, report):
     if not record:
         raise Problem("找不到原视频记录")
     folder = record_folder(record)
-    if folder.is_symlink() or not folder.is_dir():
+    if directory_link(folder) or not folder.is_dir():
         raise Problem("缓存目录不可用")
     parts = json.loads(record["parts_json"])
     if not parts:
         raise Problem("没有可用的分 P")
     history = folder / "danmaku-history"
-    if history.is_symlink():
+    if directory_link(history):
         raise Problem("弹幕备份目录无效")
     check_writer()
     with tempfile.TemporaryDirectory(dir=folder, prefix=".dm-") as pending:

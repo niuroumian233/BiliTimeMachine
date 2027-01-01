@@ -136,7 +136,7 @@ class InventoryTests(unittest.TestCase):
         with self.assertRaisesRegex(Problem, "P2 校验不符"):
             verify_video(self.db, self.row(), Mock())
         self.assertEqual(self.row()["parts_json"], before)
-        self.assertEqual(json.loads((self.folder / "parts.json").read_text()), json.loads(before))
+        self.assertEqual(json.loads((self.folder / "parts.json").read_text(encoding="utf-8")), json.loads(before))
         with connect(self.db) as db:
             self.assertEqual(
                 db.execute("SELECT count(*) FROM 分P校验 WHERE length(SHA256)=64").fetchone()[0], 2

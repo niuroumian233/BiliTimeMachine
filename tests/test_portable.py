@@ -36,7 +36,7 @@ class PortableTests(unittest.TestCase):
         folder.rename(self.disk / BV)
         data = self.read()
         data["cached_at"] = stamp(self.origin)
-        self.meta.write_text(json.dumps(data))
+        self.meta.write_text(json.dumps(data), encoding="utf-8")
         with connect(self.a.library) as db:
             db.execute("DELETE FROM videos")
         self.attach(self.a)
@@ -248,7 +248,7 @@ class PortableTests(unittest.TestCase):
         self.disk.rmdir()
         self.plug()
         self.apply(self.a, spec())
-        self.meta.write_text(json.dumps(before))
+        self.meta.write_text(json.dumps(before), encoding="utf-8")
         self.a.locate()
         self.assertIn("较旧", self.status(self.a)["pause_reason"])
         self.assertEqual(before, self.read())

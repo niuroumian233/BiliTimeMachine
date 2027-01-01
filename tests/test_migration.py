@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from link_fixture import make_link
 from test_features import BV, DEMO, OLD, sample_archive
 
 import migration
@@ -20,13 +21,13 @@ def archive_fixture(m, second):
         if f.suffix in {".mp4", ".xml", ".ass"} or f.name in ("parts.json", "cover.jpg"):
             shutil.copyfile(f, first / f.name)
     (first / "assets").mkdir()
-    (first / "assets" / "nested.txt").write_text("附件")
+    (first / "assets" / "nested.txt").write_text("附件", encoding="utf-8")
     other = second / OLD
     shutil.copytree(first, other)
     meta = other / "shicang.json"
-    data = json.loads(meta.read_text())
+    data = json.loads(meta.read_text(encoding="utf-8"))
     data.update(bvid=OLD, aid=123)
-    meta.write_text(json.dumps(data))
+    meta.write_text(json.dumps(data), encoding="utf-8")
     m.action("set-path", {"path": str(m.root), "old_paths": [str(second)]})
     # A newly imported secondary is read-only until explicitly taken over.
     m.action("library", {"path": str(second), "op": "write"})
@@ -69,7 +70,7 @@ class MigrationTests(unittest.TestCase):
 
     def test_merge_and_reopen(self):
         extra = self.main / "other.txt"
-        extra.write_text("保留")
+        extra.write_text("保留", encoding="utf-8")
         preview = self.move()
         self.assertEqual(preview["count"], 2)
         self.assertTrue(extra.exists())
@@ -82,7 +83,7 @@ class MigrationTests(unittest.TestCase):
         for bv in (BV, OLD):
             path = media_directory(loaded.library, bv)
             self.assertEqual(path, self.dest / bv)
-            self.assertEqual((path / "assets" / "nested.txt").read_text(), "附件")
+            self.assertEqual((path / "assets" / "nested.txt").read_text(encoding="utf-8"), "附件")
             self.assertEqual((path / "P001-1.mp4").read_bytes(), (DEMO / "P001-1.mp4").read_bytes())
         with connect(loaded.state) as db:
             self.assertEqual(db.execute("select count(*) from video_plans").fetchone()[0], 2)
@@ -122,7 +123,7 @@ class MigrationTests(unittest.TestCase):
         (self.dest / BV).rmdir()
         with self.assertRaises(Problem):
             self.m.action("preview-move", dict(self.payload, target=str(self.first / "assets")))
-        (self.first / "assets" / "bad").symlink_to(self.m.library)
+        make_link(self.first / "assets" / "bad", self.m.library)
         with self.assertRaises(Problem):
             self.m.action("preview-move", self.payload)
         self.assertTrue(self.first.is_dir())
@@ -131,7 +132,7 @@ class MigrationTests(unittest.TestCase):
         with self.assertRaises(Problem):
             self.m.action("move-libraries", {"token": ""})
         token = self.m.action("preview-move", self.payload)["token"]
-        (self.first / "new.txt").write_text("添加内容")
+        (self.first / "new.txt").write_text("添加内容", encoding="utf-8")
         with self.assertRaisesRegex(Problem, "变化"):
             migration.execute(self.m, self.payload, token)
         token = self.m.action("preview-move", self.payload)["token"]

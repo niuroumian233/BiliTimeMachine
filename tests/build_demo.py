@@ -105,5 +105,5 @@ for i, (name, body, likes) in enumerate(
         }
     )
 for name, items in [("comments", rows), ("parts", parts)]:
-    (p / (name + ".json")).write_text(json.dumps(items, ensure_ascii=False, indent=2))
-(p / "index.html").write_text(offline(m, parts, rows, p))
+    (p / (name + ".json")).write_text(json.dumps(items, ensure_ascii=False, indent=2), encoding="utf-8")
+(p / "index.html").write_text(offline(m, parts, rows, p), encoding="utf-8")

@@ -51,7 +51,7 @@ def sample_row():
 def sample_archive(m, rows):
     folder = m.root / BV
     folder.mkdir(exist_ok=True)
-    parts = json.loads((DEMO / "parts.json").read_text())
+    parts = json.loads((DEMO / "parts.json").read_text(encoding="utf-8"))
     data = {
         "bvid": BV,
         "aid": 1,
@@ -90,7 +90,7 @@ class Features(unittest.TestCase):
 
     def test_archive_origin_links(self):
         folder = sample_archive(self.m, [])
-        html = (folder / "index.html").read_text()
+        html = (folder / "index.html").read_text(encoding="utf-8")
         self.assertIn(
             f'<h1><a id="originalVideo" href="https://www.bilibili.com/video/{BV}/" target="_blank" rel="noopener noreferrer"',
             html,
@@ -100,7 +100,7 @@ class Features(unittest.TestCase):
             html,
         )
         self.assertIn("<title>山湖晨光 · 一叶轻帆穿过晨雾 · Bili时光机</title>", html)
-        self.assertNotIn('id="originalVideo"', (DEMO / "index.html").read_text())
+        self.assertNotIn('id="originalVideo"', (DEMO / "index.html").read_text(encoding="utf-8"))
 
     def test_multiple_sources(self):
         m = self.m
@@ -223,12 +223,12 @@ class Features(unittest.TestCase):
         self.api.comments.side_effect = Partial([], "中断")
         with self.assertRaises(Problem):
             refresh_comments(self.api, self.m.library, BV, 0, Mock())
-        self.assertEqual(json.loads((folder / "comments.json").read_text()), [row])
+        self.assertEqual(json.loads((folder / "comments.json").read_text(encoding="utf-8")), [row])
         self.api.comments.side_effect = None
         self.api.comments.return_value = ([dict(row, text="更新内容")], "成功")
         refresh_comments(self.api, self.m.library, BV, 0, Mock())
-        self.assertIn("更新内容", (folder / "index.html").read_text())
-        self.assertEqual(json.loads((folder / "comments.initial.json").read_text()), [row])
+        self.assertIn("更新内容", (folder / "index.html").read_text(encoding="utf-8"))
+        self.assertEqual(json.loads((folder / "comments.initial.json").read_text(encoding="utf-8")), [row])
         self.api.streams.assert_not_called()
 
     def test_manual_refresh_without_sources(self):

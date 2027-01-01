@@ -1,4 +1,4 @@
-"""Remove selected indexed archives through the macOS Trash, never permanent deletion."""
+"""Move selected indexed archives to the system Trash or Recycle Bin."""
 
 import hashlib
 import json
@@ -17,6 +17,7 @@ from replies import ASSET
 from volumes import volume
 
 SIDECARS = {"comments.json", "comments.initial.json", "index.html", "parts.json", "shicang.json"}
+TRASH_NAME = "回收站" if os.name == "nt" else "废纸篓"
 HISTORY = re.compile(r"danmaku-history/P[0-9]{3,}-[0-9]+\.[a-f0-9]{64}\.(?:xml|ass)")
 
 

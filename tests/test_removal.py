@@ -3,6 +3,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
 
+from link_fixture import make_link
 from test_features import BV, OLD
 from test_migration import archive_fixture
 
@@ -95,19 +96,19 @@ class CacheRemovalTests(unittest.TestCase):
 
     def test_extra_files_links_and_offline_location_are_protected(self):
         extra = self.first / "笔记.md"
-        extra.write_text("私人资料")
+        extra.write_text("私人资料", encoding="utf-8")
         self.second.rename(self.trash / OLD)
         result = self.preview(BV, OLD)
         self.assertEqual(len(result["skipped"]), 2)
         self.assertIsNone(result["token"])
         extra.unlink()
-        extra.symlink_to(self.m.library)
+        make_link(extra, self.m.library)
         self.assertFalse(self.preview(BV)["items"])
         self.move.assert_not_called()
 
     def test_changed_selection_and_partial_failure(self):
         preview = self.preview(BV, OLD)
-        (self.first / "comments.json").write_text("[{}]")
+        (self.first / "comments.json").write_text("[{}]", encoding="utf-8")
         result = self.delete(preview)
         self.assertEqual(result["removed"], [OLD])
         self.assertEqual(self.exclusions(), {OLD})

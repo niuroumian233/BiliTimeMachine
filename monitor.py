@@ -84,7 +84,8 @@ def check_directory(value):
     try:
         path = Path(value).expanduser()
         if not path.is_absolute():
-            raise Problem("请使用完整路径，例如 ~/Movies/拾藏")
+            example = r"D:\BiliTimeMachine" if os.name == "nt" else "~/Movies/拾藏"
+            raise Problem(f"请使用完整路径，例如 {example}")
         path = path.resolve(strict=True)
         if not path.is_dir():
             raise Problem("请选择文件夹，不能选择单个文件")
@@ -460,6 +461,7 @@ class Monitor:
                 "pending": pending or 0,
                 "path": str(self.root),
                 "default_path": str(self.default_root),
+                "trash_name": removal.TRASH_NAME,
                 "library_path": str(self.library),
                 "path_available": primary_available,
                 "location_revision": self.location_revision,
@@ -511,7 +513,7 @@ class Monitor:
                     self.schedule_reviews()
                 self.log(
                     "warn" if failed else "info",
-                    f"缓存删除 · 移到废纸篓 {count} 部，失败 {failed} 部",
+                    f"缓存删除 · 移到{removal.TRASH_NAME} {count} 部，失败 {failed} 部",
                 )
                 return result
             if name == "preview-move":

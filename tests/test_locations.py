@@ -7,6 +7,7 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 import httpx
+from link_fixture import make_link
 from test_features import BV, DEMO, sample_archive
 
 from app import HOST, Handler, ThreadingHTTPServer
@@ -73,9 +74,9 @@ class LibraryLocations(unittest.TestCase):
             self.assertNotIn(
                 "storage_root", [r[1] for r in db.execute("PRAGMA table_info(videos)")]
             )
-        old.write_text("用户的其他文件")
+        old.write_text("用户的其他文件", encoding="utf-8")
         self.restart()
-        self.assertEqual(old.read_text(), "用户的其他文件")
+        self.assertEqual(old.read_text(encoding="utf-8"), "用户的其他文件")
         self.assertEqual(self.m.snapshot()["count"], 1)
 
     def test_upgrade_failure_keeps_original_and_retries(self):
@@ -93,7 +94,7 @@ class LibraryLocations(unittest.TestCase):
     def test_private_paths_cannot_be_cache_libraries(self):
         private = self.m.state.parent
         alias = self.main / "alias"
-        alias.symlink_to(private)
+        make_link(alias, private)
         sub = private / "Backups"
         sub.mkdir()
         for path in (private, alias, sub, private.parent):
@@ -111,7 +112,7 @@ class LibraryLocations(unittest.TestCase):
         self.assertEqual(video_folder_name(BV, "😀" * 61), BV + "_" + "😀" * 60)
         partial = self.main / BV
         partial.mkdir()
-        (partial / "parts.json").write_text("[]")
+        (partial / "parts.json").write_text("[]", encoding="utf-8")
         dest = download_folder(self.main, BV, title + "省略")
         self.assertEqual(dest.name, BV + "_" + title)
         self.assertTrue((dest / "parts.json").exists())
@@ -146,7 +147,7 @@ class LibraryLocations(unittest.TestCase):
         api = Mock()
         api.comments.return_value = ([], "已更新")
         refresh_comments(api, self.m.library, BV, 0, Mock())
-        self.assertIn("已更新", (self.one / original_name / "index.html").read_text())
+        self.assertIn("已更新", (self.one / original_name / "index.html").read_text(encoding="utf-8"))
 
     def test_collision_is_not_overwritten(self):
         collision = self.original.with_name(BV + "_山湖晨光 · 一叶轻帆穿过晨雾")
@@ -192,7 +193,7 @@ class LibraryLocations(unittest.TestCase):
         api = Mock()
         api.comments.return_value = ([], "评论完整")
         refresh_comments(api, self.m.library, BV, 0, Mock())
-        self.assertIn("评论完整", (folder / "index.html").read_text())
+        self.assertIn("评论完整", (folder / "index.html").read_text(encoding="utf-8"))
         self.assertEqual([p.name for p in self.main.iterdir()], [".bilitime-library.json"])
         self.assertEqual(
             plan(self.m.state, self.m.library, 1, 1, {BV: (4, "视频")}, True, ("xml",))[1][0]["bv"],
@@ -233,7 +234,8 @@ class LibraryLocations(unittest.TestCase):
             if source == "拾藏":
                 page = self.two / BV / "index.html"
                 page.write_text(
-                    page.read_text().replace(" · Bili时光机</title>", " · 拾藏</title>")
+                    page.read_text(encoding="utf-8").replace(" · Bili时光机</title>", " · 拾藏</title>"),
+                    encoding="utf-8",
                 )
             if source == "Bili时光机":
                 (self.two / BV / "shicang.json").unlink()
@@ -262,6 +264,6 @@ class LibraryLocations(unittest.TestCase):
                 self.save(*paths)
             self.assertEqual(self.m.old_roots, [self.m.default_root, self.one])
         self.original.rename(self.two / BV)
-        (self.one / BV).symlink_to(self.two / BV)
+        make_link(self.one / BV, self.two / BV)
         self.assertEqual(self.save(self.one)["moved"], 0)
         self.assertEqual(self.save(self.one, self.two)["moved"], 1)

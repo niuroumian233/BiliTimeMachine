@@ -525,11 +525,12 @@ $("deleteCaches").onclick = action(async () => {
     return;
   }
   const size = items.reduce((sum, v) => sum + v.size, 0);
+  const trash = state.trash_name === "回收站" ? "回收站" : "废纸篓";
   modal(
-    "将 " + items.length + " 部视频移到废纸篓？",
+    `将 ${items.length} 部视频移到${trash}？`,
     '<div id="deletePreview"><b>归档共 ' +
       bytes(size) +
-      "</b><p>所列文件夹中的全部分 P、封面、弹幕、评论和离线网页都会移到系统废纸篓。清空废纸篓后才会释放空间。</p>" +
+      `</b><p>所列文件夹中的全部分 P、封面、弹幕、评论和离线网页都会移到系统${trash}。清空${trash}后才会释放空间。</p>` +
       '<div class="deleteList">' +
       items
         .map(
@@ -548,7 +549,7 @@ $("deleteCaches").onclick = action(async () => {
       "<p>同时删除本地缓存记录、统计历史和更新任务。保留 B 站收藏。</p>" +
       '<label class="cacheExclusion"><input id="neverCache" type="checkbox" checked aria-describedby="exclusionHint">以后不再缓存此视频</label>' +
       '<small id="exclusionHint" aria-live="polite"></small>' +
-      '<div class="actions"><button id="cancelDelete" autofocus>取消</button><button id="confirmDelete" class="danger">移到废纸篓</button></div></div>',
+      `<div class="actions"><button id="cancelDelete" autofocus>取消</button><button id="confirmDelete" class="danger">移到${trash}</button></div></div>`,
   );
   const exclude = $("neverCache");
   exclude.onchange = () => {
@@ -568,7 +569,7 @@ $("deleteCaches").onclick = action(async () => {
     confirm.textContent = "正在删除…";
     try {
       const result = await api("delete-caches", { token, never_cache: exclude.checked });
-      const message = "已将 " + result.removed.length + " 部视频移到废纸篓";
+      const message = `已将 ${result.removed.length} 部视频移到${trash}`;
       const removed = new Set(result.removed);
       catalog = catalog.filter((v) => !removed.has(v.bvid));
       if (result.failed.length || skipped.length) {
