@@ -39,7 +39,30 @@
           </div>
           <img src="/box.svg" alt="" class="illustration" />
         </section>
-        <div id="run" hidden></div>
+        <section id="run" aria-labelledby="runTitle">
+          <div class="monitorInfo">
+            <div class="head">
+              <h2 id="runTitle"><i data-i="radar"></i>运行状态</h2>
+              <span id="monitorState" role="status">正在连接</span>
+              <small id="monitorInterval"></small>
+            </div>
+            <div class="watchList">
+              <span id="watchLabel">目标收藏夹</span>
+              <div id="watchedFolders" class="chips" aria-labelledby="watchLabel">—</div>
+            </div>
+            <dl class="scanTimes">
+              <div><dt>上次扫描</dt><dd id="lastScan">—</dd></div>
+              <div><dt>下次扫描</dt><dd id="nextScan">—</dd></div>
+            </dl>
+          </div>
+          <div class="runtimeStorage">
+            <div class="head">
+              <h2><i data-i="stack"></i>缓存库路径</h2>
+              <button id="manageStorage" class="link" disabled>管理路径<i data-i="right"></i></button>
+            </div>
+            <div id="activePaths"></div>
+          </div>
+        </section>
         <section class="panel transfer">
           <div class="head">
             <h2><i data-i="download"></i>下载进度</h2>

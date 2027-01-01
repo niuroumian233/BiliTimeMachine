@@ -205,6 +205,8 @@ class Monitor:
         self.user = value.get("user")
         self.last = value.get("last", "")
         self.status = value.get("status", "")
+        # Older settings used "last" for both collection scans and background updates.
+        self.last_scan = value.get("last_scan", self.last if self.status.startswith("检查 ") else "")
         self.due = value.get("due", 0)
         self.lock = threading.RLock()
         self.cancel = threading.Event()
@@ -226,9 +228,9 @@ class Monitor:
         updates.initialize(self.state)
         self.disks = storage.Registry(self, value)
         self.locate()
-        self.folder_index()
+        self.folder_index(recover_time="last_scan" not in value and bool(self.last))
 
-    def folder_index(self):
+    def folder_index(self, *, recover_time=False):
         if not self.user:
             return
         uid = self.user["uid"]
@@ -248,6 +250,8 @@ class Monitor:
                         )
                     }
                     scans[fid] = (f["name"], last[0], videos)
+        if recover_time and not self.last_scan and scans:
+            self.last_scan = max(scan[1] for scan in scans.values())
         with connect(self.library) as db:
             sync_folders(db, uid, scans)
 
@@ -413,6 +417,7 @@ class Monitor:
             "cfg": self.cfg,
             "user": self.user,
             "last": self.last,
+            "last_scan": self.last_scan,
             "status": self.status,
             "due": self.due,
         }
@@ -446,6 +451,8 @@ class Monitor:
                 "cfg": self.cfg,
                 "default_quality": DEFAULT["quality"].copy(),
                 "last": self.last,
+                "last_scan": self.last_scan,
+                "scanning": self.busy and not self.reviews_only and self.maintenance is None,
                 "status": self.status,
                 "due": self.due,
                 "busy": self.busy,
@@ -486,7 +493,7 @@ class Monitor:
             for mid in removed:
                 remove_creator(self.state, self.user["uid"], int(mid))
         if any(self.cfg[k] != cfg[k] for k in ("folder", "folders", "creators")):
-            self.last, self.status = "", ""
+            self.last = self.last_scan = self.status = ""
         self.cfg = cfg
         if cfg["creators"]:
             portable.sync(self)
@@ -676,7 +683,7 @@ class Monitor:
                         raise Problem("未能保存到 系统凭据库，请检查系统凭据库访问权限") from ex
                     if not self.user or user["uid"] != self.user["uid"]:
                         self.cfg["enabled"] = False
-                        self.last, self.status = "", ""
+                        self.last = self.last_scan = self.status = ""
                     self.jar, self.user, self.key = jar, user, None
                     portable.sync(self)
                     self.schedule_reviews()
@@ -694,7 +701,8 @@ class Monitor:
                 self.user, self.jar, self.key = None, None, None
                 self.schedule_reviews()
                 self.cfg["enabled"] = False
-                self.due, self.last, self.status = 0, "", ""
+                self.due = 0
+                self.last = self.last_scan = self.status = ""
                 self.store()
                 self.log("info", "已清除本地登录信息")
             elif name == "folders":
@@ -1197,6 +1205,8 @@ class Monitor:
                 False,
                 "",
             )
+            if not self.reviews_only:
+                self.last_scan = self.last
             if not self.cfg["enabled"]:
                 self.due = 0
             elif not self.reviews_only:

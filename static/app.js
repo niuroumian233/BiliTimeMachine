@@ -797,6 +797,78 @@ function reorder(key) {
   };
 }
 for (const k of ["quality", "codec"]) $(k).onclick = () => reorder(k);
+function monitorBadge(text, tone = "") {
+  const badge = $("monitorState");
+  if (badge.textContent !== text) badge.textContent = text;
+  badge.dataset.tone = tone;
+}
+
+function paintRuntime(s) {
+  const { enabled, folders, creators, interval } = s.cfg;
+  const scheduled = enabled && !!s.user && folders.length + creators.length > 0;
+  const paused = scheduled && !s.path_available;
+  const watching = scheduled && folders.length > 0 && !paused;
+  $("run").classList.remove("disconnected");
+  if (!s.user) monitorBadge("未登录");
+  else if (paused) monitorBadge("监测暂停", "warning");
+  else if (s.scanning) monitorBadge(enabled ? "正在扫描" : "手动扫描中", "on");
+  else if (!enabled) monitorBadge("自动监测已关闭");
+  else if (watching) monitorBadge("监测中", "on");
+  else if (creators.length) monitorBadge("仅监测 UP 主");
+  else monitorBadge("未设置监测目标");
+
+  $("monitorInterval").textContent = scheduled ? "每 " + interval + " 分钟" : "";
+  $("watchLabel").textContent = watching ? "监测收藏夹" : "目标收藏夹";
+  const names = folders.map((f) =>
+    `<span>${icon("folder")}<b>${escapeText(f.name)}</b></span>`
+  ).join("");
+  const list = $("watchedFolders");
+  if (list.dataset.stamp !== names) {
+    list.innerHTML = names || "<small>未选择收藏夹</small>";
+    list.dataset.stamp = names;
+  }
+  $("lastScan").textContent = s.last_scan ? s.last_scan.slice(0, 19).replace("T", " ") : "尚未扫描";
+  let next = "未安排";
+  if (paused) next = "等待主库恢复";
+  else if (scheduled) {
+    if (s.scanning) next = "本轮结束后安排";
+    else if (s.due * 1000 <= Date.now()) next = s.busy ? "等待当前任务结束" : "即将扫描";
+    else next = new Date(s.due * 1000).toLocaleString("zh-CN", {
+      year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false,
+    }).replaceAll("/", "-");
+  }
+  $("nextScan").textContent = next;
+
+  const active = s.libraries.filter((r) => r.status !== "removed");
+  const paths = active.map((r) => {
+    const unavailable = r.primary && !s.path_available && r.status === "online";
+    const label = unavailable ? "不可写" : r.status === "online" ? "在线" : r.label;
+    return `<div class="runtimePath"><span>${r.primary ? "主库" : "副库"}</span>
+      <span class="fullPath">${escapeText(r.path)}</span>
+      <span class="diskStatus ${unavailable ? "offline" : escapeText(r.status)}">${escapeText(label)}</span></div>`;
+  });
+  if (!active.some((r) => !r.primary))
+    paths.push('<div class="runtimePath"><span>副库</span><small>未添加副库</small></div>');
+  // Leave selected path text intact while the dashboard polls.
+  const html = paths.join("");
+  if ($("activePaths").dataset.stamp !== html) {
+    $("activePaths").innerHTML = html;
+    $("activePaths").dataset.stamp = html;
+  }
+  $("manageStorage").disabled = s.busy;
+}
+
+function runtimeDisconnected() {
+  $("run").classList.add("disconnected");
+  monitorBadge("服务连接中断", "warning");
+  $("watchLabel").textContent = "目标收藏夹";
+  $("monitorInterval").textContent = "";
+  $("nextScan").textContent = "等待重新连接";
+  $("manageStorage").disabled = true;
+  $("summary").textContent = "无法获取实时状态，以下为上次连接时的信息。";
+}
+
 function paint() {
   const s = state,
     u = s.user;
@@ -813,22 +885,11 @@ function paint() {
     ? s.progress
     : !u
       ? "定时检查收藏夹与 UP 主投稿，保存视频、弹幕和评论。"
-      : sources + " · " + (s.cfg.enabled ? "每 " + s.cfg.interval + " 分钟扫描一次" : "自动扫描已关闭");
+      : s.status || sources + " · 等待首次扫描";
   drawTransfer(s.transfer);
   paintUpdates();
   if (!dirty && JSON.stringify(s.reviews) !== lastReviews) drawCreators();
-  $("run").hidden = !s.last && !s.due;
-  $("run").textContent =
-    (s.last ? "上次扫描 " + date(s.last) + "　" + s.status : "") +
-    (s.due
-      ? "　下次扫描 " +
-        new Date(s.due * 1000).toLocaleString("zh-CN", {
-          month: "2-digit",
-          day: "2-digit",
-          hour: "2-digit",
-          minute: "2-digit",
-        })
-      : "");
+  paintRuntime(s);
   $("path").textContent = "打开主库 · " + s.libraries[0].name;
   $("path").title = s.path;
   drawLibraries(s);
@@ -1399,7 +1460,7 @@ $("viewTasks").onclick = action(async () => {
   show();
 });
 
-$("editPath").onclick = () => {
+$("manageStorage").onclick = $("editPath").onclick = () => {
   modal(
     "缓存保存位置",
     '<div id="pathEditor"><label for="newPath"><b>主位置</b></label><small>新视频、弹幕、封面和评论都保存在这里。</small>' +
@@ -1771,6 +1832,7 @@ async function heartbeat() {
   } catch (err) {
     $("online").className = "live off";
     $("online").textContent = "服务连接中断";
+    runtimeDisconnected();
   }
   setTimeout(heartbeat, state?.busy ? 750 : 4000);
 }

@@ -165,6 +165,51 @@ class Features(unittest.TestCase):
             thread.assert_not_called()
         self.assertEqual(self.m.cfg, original)
 
+    def test_panel_scan_time_survives_updates_and_restart(self):
+        m = self.m
+        m.action("save", dict(DEFAULT, folders=FOLDERS, enabled=True))
+        self.api.favorites.return_value = {}
+        self.assertEqual(m.snapshot()["last_scan"], "")
+        with (
+            patch("monitor.threading.Thread") as thread,
+            patch("monitor.Bili", return_value=self.api),
+            patch("monitor.stamp", return_value="2027-01-01T09:00:00+08:00") as now,
+        ):
+            m.action("scan", {"history": False})
+            self.assertTrue(m.snapshot()["scanning"])
+            run_worker(thread)
+            state = m.snapshot()
+            self.assertFalse(state["scanning"])
+            self.assertEqual(state["last_scan"], now.return_value)
+            now.return_value = "2027-01-01T09:15:00+08:00"
+            m.start(reviews_only=True, timed=True)
+            self.assertFalse(m.snapshot()["scanning"])
+            run_worker(thread)
+            self.assertEqual(m.snapshot()["last"], now.return_value)
+            self.assertEqual(m.snapshot()["due"], state["due"])
+        with patch("monitor.Keyring") as keyring:
+            keyring.return_value.get_password.return_value = "{}"
+            restored = Monitor(m.root, m.state.parent)
+        self.assertEqual(restored.snapshot()["last_scan"], state["last_scan"])
+        restored.action("save", dict(restored.cfg, folders=FOLDERS[:1]))
+        self.assertEqual(restored.snapshot()["last_scan"], "")
+
+    def test_panel_recovers_previous_scan_after_legacy_review(self):
+        m = self.m
+        m.cfg = dict(DEFAULT, folders=FOLDERS)
+        self.api.favorites.return_value = {}
+        m.scan(self.api)
+        saved = m.settings_value()
+        saved.pop("last_scan")
+        saved.update(last="2026-08-01T12:01:00+08:00", status="定期更新 · 完成 1 项，失败 0 项")
+        with connect(m.state) as db:
+            db.execute("UPDATE sources SET last='2026-08-01T12:00:00+08:00'")
+            db.execute("INSERT OR REPLACE INTO settings VALUES(1,?)", (json.dumps(saved),))
+        with patch("monitor.Keyring") as keyring:
+            keyring.return_value.get_password.return_value = "{}"
+            restored = Monitor(m.root, m.state.parent)
+        self.assertEqual(restored.snapshot()["last_scan"], "2026-08-01T12:00:00+08:00")
+
     def test_multiple_sources(self):
         m = self.m
         m.cfg = dict(DEFAULT, folders=FOLDERS, creators=[SUB])
