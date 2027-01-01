@@ -324,7 +324,12 @@ class Features(unittest.TestCase):
         self.addCleanup(server.server_close)
         self.addCleanup(server.shutdown)
         with httpx.Client(base_url=f"http://{HOST}:{server.server_port}", trust_env=False) as client:
-            self.assertEqual(client.get("/api/catalog").json()[0]["bvid"], BV)
+            item = client.get("/api/catalog").json()[0]
+            self.assertEqual(item["bvid"], BV)
+            self.assertEqual((item["play_count"], item["danmaku_count"]), (100, 24))
+            self.assertTrue({"like_count", "reply_count", "coin_count", "favorite_count", "latest_json"} <= item.keys())
+            self.assertNotIn("statistics_json", item)
+            self.assertEqual(client.get("/metrics.js").status_code, 200)
             for path in row["assets"].values():
                 self.assertEqual(client.get("/media/" + BV + "/" + path).content, jpeg)
             self.assertEqual(client.get("/media/" + BV + "/assets/other.jpg").status_code, 404)

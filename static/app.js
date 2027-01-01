@@ -591,6 +591,23 @@ $("deleteCaches").onclick = action(async () => {
   });
 });
 
+let descending = true;
+for (const [id, labels] of [["sortCounts", videoMetrics.counts], ["sortRatios", videoMetrics.ratios]]) {
+  for (const [key, label] of Object.entries(labels)) $(id).append(new Option(label, key));
+}
+
+function metricGrid(metrics, order) {
+  function group(labels, css) {
+    const cells = Object.entries(labels).map(([key, label]) => {
+      const value = videoMetrics.format(key, metrics[key]);
+      return `<div class="${key === order ? "sorted" : ""}"><dt>${label}</dt>
+        <dd class="${value.length > 9 ? "longNumber" : ""}">${value}</dd></div>`;
+    });
+    return `<dl class="movieStats ${css}">${cells.join("")}</dl>`;
+  }
+  return group(videoMetrics.counts, "counts") + group(videoMetrics.ratios, "ratios");
+}
+
 function drawCatalog() {
   const term = $("catalogSearch").value.trim().toLowerCase();
   const rows = catalog.filter((v) =>
@@ -610,9 +627,8 @@ function drawCatalog() {
       .includes(term),
   );
   const order = $("catalogSort").value;
-  if (order === "old") rows.reverse();
-  if (order === "size") rows.sort((a, b) => b.file_bytes - a.file_bytes);
-  if (order === "author") rows.sort((a, b) => a.uploader_name.localeCompare(b.uploader_name, "zh-CN"));
+  videoMetrics.sort(rows, order, descending);
+  $("sortDirection").textContent = descending ? "↓ 降序" : "↑ 升序";
   $("catalogTotal").textContent = rows.length + " / " + catalog.length + " 部";
   visibleMovies = rows;
   const shown = new Set(rows.map((v) => v.bvid));
@@ -627,42 +643,36 @@ function drawCatalog() {
               escapeText(v.bvid + "/" + v.cover_path.split("/").pop()) +
               '" alt="">'
             : icon("layers");
-        if (selecting) {
-          const checked = selectedMovies.has(v.bvid);
-          return `<article class="movie picking" data-bv="${escapeText(v.bvid)}">
-            <div class="poster">${cover}<span>${escapeText(v.quality)}</span>
-            <input type="checkbox" aria-label="选择 ${escapeText(v.title)}" ${checked ? "checked" : ""}></div>
-            <div class="caption"><b>${escapeText(v.title)}</b><p>${escapeText(v.uploader_name)}</p>
-            <small>${date(v.cached_at).slice(0, 10)}　·　${bytes(v.file_bytes)}</small></div></article>`;
-        }
-        return (
-          '<article class="movie" tabindex="0" aria-label="离线播放 ' +
-          escapeText(v.title) +
-          '" data-bv="' +
-          escapeText(v.bvid) +
-          '"><div class="poster">' +
-          cover +
-          "<span>" +
-          escapeText(v.unmounted ? "缓存库未挂载" : v.quality) +
-          '</span><button aria-label="播放视频">▶</button></div><div class="caption"><b><a href="https://www.bilibili.com/video/' +
-          encodeURIComponent(v.bvid) +
-          '/" target="_blank" rel="noopener noreferrer" title="在 B 站打开原视频">' +
-          escapeText(v.title) +
-          '</a></b><p><a href="https://space.bilibili.com/' +
-          encodeURIComponent(v.uploader_uid) +
-          '" target="_blank" rel="noopener noreferrer" title="在 B 站打开 UP 主主页">' +
-          escapeText(v.uploader_name) +
-          "</a></p><small>" +
-          date(v.cached_at).slice(0, 10) +
-          "　·　" +
-          bytes(v.file_bytes) +
-          '</small><button class="link movieInfo">详情</button></div></article>'
-        );
+        const title = escapeText(v.title), author = escapeText(v.uploader_name);
+        const bv = escapeText(v.bvid);
+        const pick = selecting
+          ? `<input type="checkbox" aria-label="选择 ${title}" ${selectedMovies.has(v.bvid) ? "checked" : ""}>`
+          : '<button aria-label="播放视频">▶</button>';
+        const heading = selecting ? title :
+          `<a href="https://www.bilibili.com/video/${encodeURIComponent(v.bvid)}/" target="_blank" rel="noopener noreferrer" title="在 B 站打开原视频">${title}</a>`;
+        const uploader = selecting ? author :
+          `<a href="https://space.bilibili.com/${encodeURIComponent(v.uploader_uid)}" target="_blank" rel="noopener noreferrer" title="在 B 站打开 UP 主主页">${author}</a>`;
+        return `<article class="movie${selecting ? " picking" : ""}" data-bv="${bv}"
+            ${selecting ? "" : `tabindex="0" aria-label="离线播放 ${title}"`}>
+          <div class="poster">${cover}<span>${escapeText(v.unmounted ? "缓存库未挂载" : v.quality)}</span>${pick}</div>
+          <div class="caption">
+            <b>${heading}</b><p>${uploader}</p>
+            <div class="movieMeta"><small title="缓存时间 ${escapeText(date(v.cached_at))}">${date(v.cached_at).slice(0, 10)}　·　${bytes(v.file_bytes)}</small>
+            ${selecting ? "" : '<button class="link movieInfo">详情</button>'}</div>
+            ${metricGrid(v.metrics, order)}
+          </div></article>`;
       })
       .join("") || empty(catalog.length ? "没有匹配的视频" : "还没有缓存视频", "已缓存的视频会出现在这里");
 }
 $("catalogSearch").oninput = drawCatalog;
-$("catalogSort").onchange = drawCatalog;
+$("catalogSort").onchange = () => {
+  descending = $("catalogSort").value !== "author";
+  drawCatalog();
+};
+$("sortDirection").onclick = () => {
+  descending = !descending;
+  drawCatalog();
+};
 function playMovie(event) {
   if (selecting || event.target.closest("a,.movieInfo")) return;
   const movie = event.target.closest(".movie");
@@ -1627,6 +1637,7 @@ async function render() {
   if (tab === "catalog") {
     const rows = await api("catalog");
     if (id === lastQuery) {
+      for (const v of rows) v.metrics = videoMetrics.measure(videoMetrics.latest(v), videoMetrics.cached(v));
       catalog = rows;
       drawCatalog();
     }
@@ -1725,7 +1736,9 @@ function archiveDetail(v) {
   const esc = escapeText;
   const count = (n) => (typeof n === "number" ? n.toLocaleString("zh-CN") : "—");
   const time = (s) => esc(date(typeof s === "string" ? s : ""));
-  const latest = JSON.parse(v.latest_json || "{}");
+  const latest = videoMetrics.latest(v);
+  const firstMetrics = videoMetrics.cached(v);
+  const lastMetrics = videoMetrics.measure(latest);
   const stats = JSON.parse(v.statistics_json || "[]").reverse();
   const tags = JSON.parse(v.tags_json || "[]");
   const parts = JSON.parse(v.parts_json || "[]");
@@ -1766,9 +1779,12 @@ function archiveDetail(v) {
       归档来源　${esc(v.favorite_folder || "—")}${folderNames.length ? "<br>收藏夹记录　" + folderNames.join("、") : ""}</p>
     <table><thead><tr><th>统计</th><th>缓存时<small>${time(v.cached_at)}</small></th>
       <th>最近采集<small>${time(latest.time)}</small></th></tr></thead>
-      <tbody>${columns.map(([key, first, last]) => `<tr><td>${key}</td><td>${count(first)}</td><td>${count(last)}</td></tr>`).join("")}</tbody>
+      <tbody>${columns.map(([key, first, last]) => `<tr><td>${key}</td><td>${count(first)}</td><td>${count(last)}</td></tr>`).join("")}
+      ${Object.entries(videoMetrics.ratios).map(([key, label]) =>
+        `<tr><td>${label}</td><td>${videoMetrics.format(key, firstMetrics[key])}</td><td>${videoMetrics.format(key, lastMetrics[key])}</td></tr>`
+      ).join("")}</tbody>
     </table>
-    <small>— 表示当时没有采集到该项数据</small>
+    <small>— 表示当时未采集到数据，或比值的分母为零</small>
     ${v.pause_reason ? `<p class="warn">暂停更新 · ${esc(v.pause_reason)}</p>` : ""}
     ${videoUpdateDetails(v)}
     ${

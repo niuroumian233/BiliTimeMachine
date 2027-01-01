@@ -782,7 +782,7 @@ def cache(api, bv, root, dbfile, cfg, report):
         item = api.view(bv)
         folder = download_folder(root, bv, item["title"])
         parts = save_parts(api, item, folder, cfg, report)
-        report("记录播放和弹幕数据")
+        report("记录播放、弹幕、评论、收藏、投币和点赞数据")
         item = api.view(bv)
         stat, owner = item["stat"], item["owner"]
         m = {

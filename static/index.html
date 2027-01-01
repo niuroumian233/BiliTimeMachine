@@ -6,6 +6,7 @@
     <title>Bili时光机 · B 站收藏归档</title>
     <link rel="icon" href="/mark.svg" />
     <link rel="stylesheet" href="/style.css" />
+    <script defer src="/metrics.js"></script>
     <script defer src="/app.js"></script>
   </head>
   <body>
@@ -247,11 +248,13 @@
           <h2><i data-i="layers"></i>缓存库 <small id="catalogTotal"></small></h2>
           <div class="actions catalogActions">
             <select id="catalogSort" aria-label="缓存库排序">
-              <option value="new">最近缓存</option>
-              <option value="old">最早缓存</option>
-              <option value="author">按 UP 主</option>
-              <option value="size">文件从大到小</option>
+              <option value="time" selected>缓存时间</option>
+              <optgroup id="sortCounts" label="视频统计"></optgroup>
+              <optgroup id="sortRatios" label="播放比值"></optgroup>
+              <option value="author">UP 主</option>
+              <option value="size">文件大小</option>
             </select>
+            <button id="sortDirection" title="切换排序方向">↓ 降序</button>
             <button id="multiSelect" aria-pressed="false">多选</button>
           </div>
         </div>
@@ -269,6 +272,7 @@
           <span id="selectionCount" aria-live="polite"></span>
           <button class="danger" id="deleteCaches" disabled>删除缓存</button>
         </div>
+        <p class="metricsNote">优先显示最近采集的数据，缺项沿用缓存时的数值。评论量取自 B 站。数据缺失或分母为零时，比值显示为「—」并排在末尾。</p>
         <div id="shelf"></div>
       </section>
       <section class="panel" id="logs" hidden>

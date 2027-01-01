@@ -1164,6 +1164,14 @@ nav a {
 #catalogSort {
   height: 38px;
 }
+#sortDirection {
+  padding-inline: 10px;
+}
+.metricsNote {
+  margin: -8px 0 16px;
+  color: #536970;
+  font-size: 13px;
+}
 .catalogTools {
   margin: 16px 0 22px;
   justify-content: space-between;
@@ -1182,6 +1190,9 @@ nav a {
   grid-column: 1/-1;
 }
 .movie {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
   border: 1px solid var(--line);
   border-radius: 14px;
   overflow: hidden;
@@ -1201,6 +1212,8 @@ nav a {
   outline: none;
 }
 .poster {
+  width: 100%;
+  flex: none;
   display: grid;
   place-items: center;
   aspect-ratio: 16/9;
@@ -1246,7 +1259,59 @@ nav a {
   background: var(--teal);
 }
 .caption {
-  padding: 12px 14px;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 12px;
+}
+.movieMeta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  min-height: 22px;
+  margin-top: auto;
+}
+.movieStats {
+  display: grid;
+  text-align: center;
+  row-gap: 8px;
+  font-size: 12px;
+  color: #546970;
+  margin: 0;
+}
+.movieStats.counts {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1px solid var(--line);
+  margin: 10px 0;
+  padding-top: 10px;
+}
+.movieStats.ratios {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  background: #f2f7f6;
+  border-radius: 9px;
+  padding: 8px 0;
+}
+.movieStats dd {
+  margin: 0;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.movieStats dd.longNumber {
+  font-size: 11px;
+  letter-spacing: -0.3px;
+}
+.movieStats .sorted {
+  border-radius: 6px;
+  background: #d3f1e8;
+}
+.movieStats .sorted dt,
+.movieStats .sorted dd {
+  color: #056558;
 }
 .caption a:hover,
 .caption a:focus-visible {
@@ -1425,7 +1490,6 @@ dialog:has(#pathEditor) {
   overflow-wrap: anywhere;
 }
 .caption .movieInfo {
-  float: right;
   height: 22px;
   font-size: 13px;
 }
@@ -1857,6 +1921,7 @@ dialog:has(#moveEditor) {
 }
 .catalogActions {
   gap: 8px;
+  flex-wrap: wrap;
 }
 #multiSelect {
   color: var(--teal);

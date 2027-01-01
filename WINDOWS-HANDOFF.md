@@ -24,7 +24,7 @@ py -3.12 -m venv .venv-win
 ```powershell
 .\.venv-win\Scripts\python.exe -m pip install pyinstaller==6.22.3
 npm.cmd --prefix windows ci --no-audit --no-fund
-node --test windows/settings.test.js
+node --test windows/settings.test.js tests/metrics.test.js
 .\.venv-win\Scripts\python.exe windows/build.py
 ```
 
@@ -36,6 +36,10 @@ node --test windows/settings.test.js
 - 下一步在 macOS 复跑修改后的测试（其中 2 项仅在 Windows 运行），在 Windows 11 验证启停和系统集成。Windows 10 仍需核对独立程序登录后自启、实际扫码和在线归档。请勿将真实凭据写入测试或日志。
 - 用可丢弃的缓存库验证中文路径、盘符变化、同盘符换盘、只读副库、任务暂停及恢复、迁移校验与回收站，避免操作唯一副本。验证播放器、弹幕热力图、历史评论和离线链接。保留 macOS 功能。
 - 详细说明见 README.md、docs/guide.md、docs/windows-compatibility.md。后者下半部分为 1.0.0 的历史问题，请以当前代码和实测为准。
+
+## 缓存库统计
+
+`/api/catalog` 返回缓存时的六项统计和最近一次视频信息，省略完整历史。`static/metrics.js` 负责统计取值、比值和双向排序。Windows 桌面版使用临时库验证了默认时间倒序、比值排序、无效值置底、详情与多选，以及 1240 和 560 像素宽度下的显示。
 
 ## 首页运行状态
 

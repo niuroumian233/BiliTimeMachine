@@ -142,6 +142,12 @@ def capture(m, item, detail, when, initial=False):
         k: number(stat.get(k))
         for k in ("like", "coin", "favorite", "share", "reply", "view", "danmaku")
     }
+    if initial:
+        # The view and detail responses can omit different engagement counters.
+        extra = (detail.get("View") or {}).get("stat") or {}
+        for key in ("coin", "favorite", "like", "reply", "share"):
+            if counts[key] is None:
+                counts[key] = number(extra.get(key))
     current = dict(counts, followers=followers, time=when)
     history = json.loads(m.get("statistics_json") or "[]")
     if not history or history[-1] != current:

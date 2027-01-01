@@ -111,6 +111,18 @@ class InventoryTests(unittest.TestCase):
         self.assertEqual(json.loads(v["tags_json"]), ["山湖", "晨光"])
         pic.assert_called_once()
 
+    def test_initial_engagement_fills_missing_counts_without_replacing_zero(self):
+        item = self.row()
+        self.data["View"]["stat"].update(coin=54, favorite=87)
+        initial = {"stat": {"view": 100, "danmaku": 24, "reply": 0, "coin": -1}}
+        enrich(self.api, item, None, initial)
+        self.assertEqual((item["favorite_count"], item["coin_count"], item["reply_count"]), (87, 54, 0))
+        self.data["View"]["stat"].update(coin=70, favorite=96)
+        enrich(self.api, item, None)
+        self.assertEqual((item["favorite_count"], item["coin_count"]), (87, 54))
+        latest = json.loads(item["latest_json"])
+        self.assertEqual((latest["favorite"], latest["coin"]), (96, 70))
+
     def test_availability_does_not_treat_network_error_as_deletion(self):
         for state, status in [(-100, "已删除"), (-50, "仅自己可见"), (0, "可访问")]:
             self.data["View"]["state"] = state

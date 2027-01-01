@@ -145,6 +145,7 @@ class Handler(BaseHTTPRequestHandler):
             files = {
                 "/": ("index.html", "text/html; charset=utf-8"),
                 "/app.js": ("app.js", "text/javascript; charset=utf-8"),
+                "/metrics.js": ("metrics.js", "text/javascript; charset=utf-8"),
                 "/style.css": ("style.css", "text/css"),
                 "/box.svg": ("box.svg", "image/svg+xml"),
                 "/mark.svg": ("mark.svg", "image/svg+xml"),
@@ -181,8 +182,9 @@ class Handler(BaseHTTPRequestHandler):
                     rows = db.execute(
                         """SELECT bvid,aid,title,uploader_name,uploader_uid,cached_at,quality,codec,file_bytes,
                         cover_path,favorite_folder,tags_json,category,video_status,storage_root,
+                        play_count,danmaku_count,reply_count,favorite_count,coin_count,like_count,latest_json,
                         (SELECT group_concat(name,'、') FROM video_folders f WHERE f.bvid=videos.bvid AND active=1) AS folders
-                        FROM videos ORDER BY cached_at DESC,rowid DESC"""
+                        FROM videos ORDER BY julianday(cached_at) DESC,rowid DESC"""
                     )
                     items = [dict(row) for row in rows]
                     m.disks.annotate(items)
