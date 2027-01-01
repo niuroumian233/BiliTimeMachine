@@ -1,0 +1,32 @@
+﻿[Script Info]
+Title: Bilibili Danmaku
+ScriptType: v4.00+
+PlayResX: 1920
+PlayResY: 1080
+WrapStyle: 2
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: DM,PingFang SC,45,&H00FFFFFF,&H00FFFFFF,&H00101010,&H60000000,0,0,0,0,100,100,0,0,1,2,0,8,0,0,0,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.10,0:00:04.60,DM,,0,0,0,,{\pos(960,6)\fs45\1c&H85DFFF&}早安，山湖
+Dialogue: 0,0:00:00.30,0:00:09.05,DM,,0,0,0,,{\move(2126,72,-207,72)\fs45\1c&HFFFFFF&}这片湖也太安静了
+Dialogue: 0,0:00:01.10,0:00:09.67,DM,,0,0,0,,{\move(2102,138,-183,138)\fs45\1c&HEBFF99&}晨光洒在水面上
+Dialogue: 0,0:00:01.80,0:00:10.37,DM,,0,0,0,,{\move(2102,204,-183,204)\fs45\1c&HFFFFFF&}远处还有一层山
+Dialogue: 0,0:00:03.70,0:00:12.08,DM,,0,0,0,,{\move(2078,72,-158,72)\fs45\1c&HFFFFFF&}喜欢这片晨雾
+Dialogue: 0,0:00:04.60,0:00:12.98,DM,,0,0,0,,{\move(2078,6,-158,6)\fs45\1c&HDCC5FF&}红帆好漂亮！
+Dialogue: 0,0:00:05.10,0:00:13.30,DM,,0,0,0,,{\move(2054,72,-134,72)\fs45\1c&HFFFFFF&}水面在发光
+Dialogue: 0,0:00:06.20,0:00:14.95,DM,,0,0,0,,{\move(2126,6,-207,6)\fs45\1c&H85DFFF&}这帧可以当壁纸了
+Dialogue: 0,0:00:06.85,0:00:15.42,DM,,0,0,0,,{\move(2102,72,-183,72)\fs45\1c&HFFFFFF&}好想去湖边坐坐
+Dialogue: 0,0:00:08.10,0:00:16.67,DM,,0,0,0,,{\move(2102,6,-183,6)\fs45\1c&HEBFF99&}注意看太阳附近
+Dialogue: 0,0:00:08.90,0:00:13.40,DM,,0,0,0,,{\pos(960,270)\fs45\1c&HFFFFFF&}飞鸟掠过晨光
+Dialogue: 0,0:00:10.00,0:00:14.50,DM,,0,0,0,,{\pos(960,996)\fs45\1c&H85DFFF&}等到了！
+Dialogue: 0,0:00:10.20,0:00:18.77,DM,,0,0,0,,{\move(2102,6,-183,6)\fs45\1c&HFFFFFF&}一群鸟飞过去啦
+Dialogue: 0,0:00:10.70,0:00:18.90,DM,,0,0,0,,{\move(2054,72,-134,72)\fs45\1c&HDCC5FF&}光影真好看
+Dialogue: 0,0:00:11.40,0:00:19.97,DM,,0,0,0,,{\move(2102,138,-183,138)\fs45\1c&HFFFFFF&}慢慢悠悠的小船
+Dialogue: 0,0:00:13.40,0:00:21.60,DM,,0,0,0,,{\move(-134,204,2054,204)\fs45\1c&HEBFF99&}风从左边来
+Dialogue: 0,0:00:14.60,0:00:22.62,DM,,0,0,0,,{\move(2029,6,-110,6)\fs45\1c&HFFFFFF&}再看一遍
+Dialogue: 0,0:00:15.10,0:00:19.60,DM,,0,0,0,,{\pos(960,270)\fs45\1c&H85DFFF&}祝你今天也有好心情

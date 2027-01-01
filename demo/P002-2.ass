@@ -1,0 +1,20 @@
+﻿[Script Info]
+Title: Bilibili Danmaku
+ScriptType: v4.00+
+PlayResX: 1920
+PlayResY: 1080
+WrapStyle: 2
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: DM,PingFang SC,45,&H00FFFFFF,&H00FFFFFF,&H00101010,&H60000000,0,0,0,0,100,100,0,0,1,2,0,8,0,0,0,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.00,0:00:04.50,DM,,0,0,0,,{\pos(960,6)\fs45\1c&H85DFFF&}换个角度看日出
+Dialogue: 0,0:00:00.15,0:00:08.90,DM,,0,0,0,,{\move(2126,72,-207,72)\fs45\1c&HFFFFFF&}这里离太阳更近了
+Dialogue: 0,0:00:00.60,0:00:08.98,DM,,0,0,0,,{\move(2078,138,-158,138)\fs45\1c&HEBFF99&}看，鸟群来了
+Dialogue: 0,0:00:01.30,0:00:09.50,DM,,0,0,0,,{\move(2054,204,-134,204)\fs45\1c&HFFFFFF&}慢放也很美
+Dialogue: 0,0:00:02.00,0:00:06.50,DM,,0,0,0,,{\pos(960,996)\fs45\1c&HDCC5FF&}喜欢这一刻
+Dialogue: 0,0:00:03.20,0:00:11.40,DM,,0,0,0,,{\move(2054,72,-134,72)\fs45\1c&HFFFFFF&}下一次再见

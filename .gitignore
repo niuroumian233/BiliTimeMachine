@@ -1,0 +1,34 @@
+.venv/
+__pycache__/
+.DS_Store
+*.sqlite*
+*.log
+data/
+
+.ruff_cache/
+
+# 本地配置、登录信息及临时文件
+.env
+.env.*
+*.key
+*.pem
+*.p12
+*.pfx
+cookies*.txt
+cookies*.json
+session*.json
+*.db
+*.db-*
+*.part
+*.tmp.mp4
+Backups/
+dist/
+
+# 用户缓存和本地调试截图。仓库仅保留随附的演示数据与文档配图。
+BV??????????/
+BV??????????_*/
+demo/*.jpg
+!demo/cover.jpg
+
+.venv-win/
+.bilitime-library.json

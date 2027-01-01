@@ -1,0 +1,25 @@
+[
+  {
+    "file": "P001-1.mp4",
+    "quality": "720P",
+    "codec": "AVC",
+    "cid": 1,
+    "title": "山湖晨光",
+    "size": 4520492,
+    "width": 1280,
+    "height": 720,
+    "xml": "P001-1.xml",
+    "ass": "P001-1.ass"
+  },
+  {
+    "file": "P002-2.mp4",
+    "quality": "720P",
+    "codec": "AVC",
+    "cid": 2,
+    "title": "飞鸟特写",
+    "size": 855669,
+    "width": 1280,
+    "height": 720,
+    "ass": "P002-2.ass"
+  }
+]

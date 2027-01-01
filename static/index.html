@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Bili时光机 · B 站收藏归档</title>
+    <link rel="icon" href="/mark.svg" />
+    <link rel="stylesheet" href="/style.css" />
+    <script defer src="/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <div class="appIdentity">
+          <a class="brand" href="#home"><img src="/mark.svg" width="36" alt="" />Bili时光机</a>
+          <button id="checkRelease" disabled><span id="version"></span><span>检查更新</span></button>
+        </div>
+        <nav>
+          <a href="#home">归档概览</a><a href="#library">缓存记录</a><a href="#logs">运行日志</a
+          ><a href="#catalog">缓存库</a>
+        </nav>
+        <div class="account">
+          <span id="online" class="live">本地运行中</span
+          ><button id="user"><i data-i="user"></i><span>未登录</span></button>
+        </div>
+      </div>
+    </header>
+    <main class="wrap">
+      <div id="home">
+        <section class="hero">
+          <div class="intro">
+            <div class="eyebrow"><i data-i="layers"></i> BILIBILI 本地归档</div>
+            <h1>视频自动归档</h1>
+            <p id="summary">定时检查新增收藏，将视频、简介和评论保存到本机。</p>
+            <div class="actions">
+              <button class="primary" id="main"><i data-i="qr"></i>扫码登录 B 站</button>
+              <button id="open"><i data-i="folder"></i>打开归档目录</button>
+            </div>
+          </div>
+          <img src="/box.svg" alt="" class="illustration" />
+        </section>
+        <div id="run" hidden></div>
+        <section class="panel transfer">
+          <div class="head">
+            <h2><i data-i="download"></i>下载进度</h2>
+            <span id="transferState" class="tag">空闲</span>
+          </div>
+          <div id="transferTitle">等待下载任务</div>
+          <progress id="transferBar" aria-label="当前分 P 下载进度" max="100" value="0"></progress>
+          <div class="readings">
+            <div>已下载 <b id="received">—</b></div>
+            <div>当前速度 <b id="speed">—</b></div>
+            <div>平均速度 <b id="average">—</b></div>
+            <div>总大小 <b id="size">—</b></div>
+          </div>
+        </section>
+        <div class="grid">
+          <section class="panel">
+            <div class="head">
+              <h2><i data-i="radar"></i>扫描设置</h2>
+              <label class="toggle">自动扫描<input type="checkbox" id="enabled" /><span></span></label>
+            </div>
+            <div class="row">
+              <label for="choose">目标收藏夹</label>
+              <button id="choose" class="order">
+                <span id="folderCount">勾选收藏夹</span><i data-i="down"></i>
+              </button>
+            </div>
+            <div id="selectedFolders" aria-label="已选收藏夹" class="chips"></div>
+            <div class="row">
+              <label for="interval">扫描周期</label>
+              <div class="input">
+                <input id="interval" type="number" min="1" max="43200" /><span>分钟</span>
+              </div>
+            </div>
+            <div class="row">
+              <label for="history">缓存范围</label
+              ><select id="history">
+                <option value="0">仅新增收藏</option>
+                <option value="1">全部收藏（含历史）</option>
+              </select>
+            </div>
+            <small id="scopeNote" class="scope-note"></small>
+          </section>
+          <section class="panel">
+            <div class="head">
+              <h2><i data-i="tune"></i>缓存策略</h2>
+              <small>按从左到右的顺序优先选取</small>
+            </div>
+            <div class="row">
+              <label for="quality">清晰度优先级</label><button class="order" id="quality"></button>
+            </div>
+            <div class="row">
+              <label for="codec">编码优先级</label><button class="order" id="codec"></button>
+            </div>
+            <div class="row">
+              <label for="limit">评论内容</label
+              ><select id="limit">
+                <option value="0">全部可见评论及楼中楼</option>
+                <option value="100">最多 100 条</option>
+                <option value="500">最多 500 条</option>
+                <option value="2000">最多 2,000 条</option>
+              </select>
+            </div>
+            <div class="danmaku-options" role="group" aria-label="弹幕文件">
+              <span>弹幕文件</span>
+              <label class="toggle" title="按分 P 保存 B 站返回的原始弹幕 XML">
+                原始 XML<input type="checkbox" id="danmaku_xml" aria-label="原始 XML 弹幕" /><span></span>
+              </label>
+              <label class="toggle" title="生成与视频同名的外挂 ASS 弹幕字幕">
+                ASS 字幕<input type="checkbox" id="danmaku_ass" aria-label="ASS 弹幕字幕" /><span></span>
+              </label>
+            </div>
+            <small>保存任一格式即可在离线播放器中观看弹幕。</small>
+          </section>
+        </div>
+        <section class="panel" id="updatePanel">
+          <div class="head">
+            <h2><i data-i="clock"></i>定期更新</h2>
+            <small id="updateNext"></small>
+          </div>
+          <div class="updateChoices">
+            <label class="toggle">评论区<input id="update-comments" type="checkbox" /><span></span></label>
+            <label class="toggle">弹幕<input id="update-danmaku" type="checkbox" /><span></span></label>
+            <label class="toggle">视频信息<input id="update-metadata" type="checkbox" /><span></span></label>
+          </div>
+          <div class="planRow">
+            <label for="updateSelect">更新方案</label>
+            <select id="updateSelect"></select>
+            <button id="createPlan">＋ 新建方案</button>
+            <button id="editPlan" class="link">编辑方案</button>
+            <button id="deletePlan" class="link" hidden>删除</button>
+          </div>
+          <div class="planPoints" id="updatePoints" aria-label="相对首次缓存的更新时间点"></div>
+          <small
+            >时间点从首次缓存算起。视频信息包括播放量、投币量、弹幕量等。定期更新独立于收藏夹扫描，需保持登录。</small
+          >
+          <small id="formatNote" hidden>未开启弹幕文件，请在缓存策略中选择 XML 或 ASS 并保存。</small>
+          <div class="planFooter">
+            <small id="activePlan"></small>
+            <button id="undoPlan" class="link" hidden>撤销更改</button>
+            <button id="applyPlan" class="primary">应用方案</button>
+          </div>
+        </section>
+        <section class="panel subscriptions">
+          <div class="head">
+            <h2><i data-i="user"></i>关注 UP 主 <small id="creatorCount"></small></h2>
+            <button id="addCreator" class="primary">＋ 添加 UP 主</button>
+          </div>
+          <p>首次扫描记录已有投稿，此后按扫描周期缓存新视频。仅在Bili时光机中关注。</p>
+          <div id="creators"></div>
+        </section>
+        <section class="panel destination">
+          <h2><i data-i="folder"></i>缓存保存位置</h2>
+          <button id="path" class="link" title="打开当前缓存目录"></button>
+          <div class="libraryTools">
+            <button id="editPath"><i data-i="edit"></i>管理路径</button>
+            <button id="moveLibraries"><i data-i="folder"></i>迁移缓存库</button>
+          </div>
+          <small id="moveResult" role="status" hidden></small>
+          <small id="pathWarning" class="warn" hidden>主库暂停写入。请连接原磁盘、确认恢复或接管写入。</small>
+          <div class="oldLocations">
+            <div class="head">
+              <b>缓存库状态 <small id="oldCount"></small></b
+              ><button id="rescanPaths" class="link">重新识别</button>
+            </div>
+            <small class="warn" id="diskAlert" hidden>有缓存库等待确认，选择补更新或跳过后将恢复写入。</small>
+            <div id="oldPaths"></div>
+            <div class="diskFooter">
+              <small id="diskStats"></small>
+              <div class="diskOps">
+                <button class="link" id="releaseHolds" hidden></button
+                ><button class="link" id="recovery">离线恢复策略</button
+                ><button class="link" id="viewTasks">查看更新任务</button>
+              </div>
+            </div>
+            <small id="locationResult" role="status"></small>
+          </div>
+        </section>
+        <div class="savebar" id="savebar" hidden>
+          <span>设置尚未保存</span><button id="reset">撤销</button
+          ><button class="primary" id="save">保存设置</button>
+        </div>
+      </div>
+      <section class="panel" id="library">
+        <div class="head">
+          <h2><i data-i="stack"></i><span id="recordTitle">最近归档</span><small id="total"></small></h2>
+          <div class="actions">
+            <button id="more" class="link">查看全部 <i data-i="right"></i></button
+            ><a id="export" class="button" href="/archive.sqlite3" download
+              ><i data-i="download"></i>导出 SQLite</a
+            >
+          </div>
+        </div>
+        <div id="tools" hidden>
+          <input id="search" type="search" placeholder="搜索视频、UP 主、编号、标签或收藏夹" /><small
+            id="storage"
+          ></small>
+        </div>
+        <div id="maintenance" hidden>
+          <button id="metadata"><i data-i="reload"></i>更新全库资料</button>
+          <button id="verify"><i data-i="stack"></i>校验全部视频</button>
+          <small id="taskNote" role="status"></small>
+          <button id="taskStop" class="link" hidden>停止任务</button>
+        </div>
+        <div id="records"></div>
+        <div class="actions" id="pager" hidden>
+          <button id="prev">上一页</button><span></span><button id="next">下一页</button>
+        </div>
+      </section>
+      <section id="catalog" hidden>
+        <div class="head">
+          <h2><i data-i="layers"></i>缓存库 <small id="catalogTotal"></small></h2>
+          <div class="actions catalogActions">
+            <select id="catalogSort" aria-label="缓存库排序">
+              <option value="new">最近缓存</option>
+              <option value="old">最早缓存</option>
+              <option value="author">按 UP 主</option>
+              <option value="size">文件从大到小</option>
+            </select>
+            <button id="multiSelect" aria-pressed="false">多选</button>
+          </div>
+        </div>
+        <div class="catalogTools">
+          <input
+            type="search"
+            id="catalogSearch"
+            placeholder="搜索视频、UP 主、编号、标签或来源"
+            aria-label="搜索缓存库"
+          />
+          <small id="catalogHint">双击封面离线播放，点击标题查看 B 站原视频</small>
+        </div>
+        <div id="selectionBar" hidden>
+          <label><input type="checkbox" id="selectVisible" />全选当前结果</label>
+          <span id="selectionCount" aria-live="polite"></span>
+          <button class="danger" id="deleteCaches" disabled>删除缓存</button>
+        </div>
+        <div id="shelf"></div>
+      </section>
+      <section class="panel" id="logs" hidden>
+        <div class="head">
+          <h2><i data-i="log"></i>运行日志</h2>
+          <button id="refresh"><i data-i="reload"></i>刷新</button>
+        </div>
+        <div id="entries"></div>
+      </section>
+      <footer><span>Bili时光机　·　本机存储</span><span id="libraryPath"></span></footer>
+    </main>
+    <dialog>
+      <div class="head">
+        <h2 id="dialogTitle"></h2>
+        <button id="close" aria-label="关闭"><i data-i="x"></i></button>
+      </div>
+      <div id="content"></div>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+  </body>
+</html>
