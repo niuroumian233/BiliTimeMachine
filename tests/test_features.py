@@ -165,6 +165,48 @@ class Features(unittest.TestCase):
             thread.assert_not_called()
         self.assertEqual(self.m.cfg, original)
 
+    def test_menu_pause_resume_only_changes_automatic_monitoring(self):
+        m = self.m
+        m.cfg = dict(DEFAULT, enabled=True, interval=17, history=True, folders=FOLDERS)
+        saved = m.cfg.copy()
+        m.last_scan = "2027-01-01T12:00:00+08:00"
+        m.due = 1
+        m.busy = True
+        self.assertEqual(m.action("monitoring", {"enabled": False}), {"enabled": False, "due": 0})
+        self.assertFalse(m.cancel.is_set())
+        self.assertTrue(m.busy)
+        self.assertEqual(m.cfg, dict(saved, enabled=False))
+        m.busy = False
+        with patch.object(m, "start") as start:
+            m.tick()
+            start.assert_not_called()
+            m.update_info["next"] = 1
+            m.tick()
+            start.assert_called_once_with(reviews_only=True, timed=True)
+        with patch("monitor.time.time", return_value=1700000000):
+            m.action("monitoring", {"enabled": True})
+        self.assertEqual(m.due, 1700000000 + 17 * 60)
+        m.action("monitoring", {"enabled": True})
+        with connect(m.state) as db:
+            stored = json.loads(db.execute("SELECT value FROM settings").fetchone()[0])
+        self.assertEqual(stored["cfg"], saved)
+        self.assertEqual(stored["due"], 1700000000 + 17 * 60)
+        self.assertEqual(stored["last_scan"], m.last_scan)
+
+    def test_menu_monitoring_rejects_invalid_state_and_rolls_back(self):
+        m = self.m
+        for value in ([], {}, {"enabled": None}, {"enabled": 1}, {"enabled": "on"}, {"enabled": True}):
+            with self.assertRaises(Problem):
+                m.action("monitoring", value)
+        m.cfg = dict(DEFAULT, creators=[SUB])
+        with patch.object(m, "store", side_effect=OSError("disk full")), self.assertRaises(OSError):
+            m.action("monitoring", {"enabled": True})
+        self.assertFalse(m.cfg["enabled"])
+        self.assertEqual(m.due, 0)
+        m.user = None
+        with self.assertRaises(Problem):
+            m.action("monitoring", {"enabled": True})
+
     def test_panel_scan_time_survives_updates_and_restart(self):
         m = self.m
         m.action("save", dict(DEFAULT, folders=FOLDERS, enabled=True))

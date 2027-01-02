@@ -1609,10 +1609,12 @@ dialog:has(#archiveDetail) {
 }
 
 #desktopPanel,
+#macPanel,
 #updatePanel {
   margin-bottom: 20px;
 }
 #desktopPanel .head,
+#macPanel .head,
 #updatePanel .head {
   flex-wrap: wrap;
 }

@@ -881,6 +881,37 @@ function runtimeDisconnected() {
   $("summary").textContent = "无法获取实时状态，以下为上次连接时的信息。";
 }
 
+const macSettings = window.webkit?.messageHandlers?.macSettings;
+if (macSettings) {
+  const keys = ["macLogin", "hideDock"];
+  let saving = false;
+  async function macOptions(request = {}) {
+    if (saving) return;
+    saving = true;
+    for (const id of keys) $(id).disabled = true;
+    try {
+      const prefs = await macSettings.postMessage(request);
+      $("macPanel").hidden = false;
+      for (const id of keys) $(id).checked = prefs[id];
+      $("macApproval").hidden = !prefs.approval;
+      $("macNote").classList.toggle("warn", !!prefs.warning);
+      $("macNote").textContent = prefs.warning ||
+        "点按菜单栏的归档图标查看下载速度和下次扫描时间。关闭窗口后继续运行，按 ⌘Q 退出。";
+      if (request.key && !prefs.warning) toast("启动与菜单栏设置已保存");
+    } catch {
+      if (request.key) $(request.key).checked = !request.enabled;
+      toast("无法访问本机设置，请重新打开主窗口");
+    } finally {
+      for (const id of keys) $(id).disabled = false;
+      saving = false;
+    }
+  }
+  for (const key of keys) $(key).onchange = () => macOptions({ key, enabled: $(key).checked });
+  $("macApproval").onclick = () => macOptions({ openApproval: true });
+  window.addEventListener("focus", () => macOptions());
+  macOptions();
+}
+
 if (window.biliDesktop) {
   const keys = ["autostart", "tray"];
   function paintDesktop(options) {
@@ -956,6 +987,11 @@ function paint() {
 async function refresh(force = false) {
   const old = state;
   state = await api("state");
+  // A menu-bar pause should survive saving unrelated, unsaved dashboard changes.
+  if (dirty && old && old.cfg.enabled !== state.cfg.enabled && draft.enabled === old.cfg.enabled) {
+    $("enabled").checked = state.cfg.enabled;
+    changed();
+  }
   if (!old || force || (!dirty && JSON.stringify(old.cfg) !== JSON.stringify(state.cfg))) fill();
   paint();
   if (old?.maintenance && !state.maintenance) toast(state.maintenance_result);

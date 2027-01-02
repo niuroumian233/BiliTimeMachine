@@ -510,6 +510,29 @@ class Monitor:
             if name == "stop":
                 self.cancel.set()
                 return {}
+            if name == "monitoring":
+                # A menu click must not overwrite other settings or interrupt an active download.
+                if not isinstance(payload, dict) or type(payload.get("enabled")) is not bool:
+                    raise Problem("监测开关无效")
+                enabled = payload["enabled"]
+                if not self.user:
+                    raise Problem("请先扫码登录")
+                if enabled and not (self.cfg["folders"] or self.cfg["creators"]):
+                    raise Problem("请先选择收藏夹或添加 UP 主")
+                if self.maintenance:
+                    self.idle()
+                if enabled != self.cfg["enabled"]:
+                    previous, due = self.cfg["enabled"], self.due
+                    self.cfg["enabled"] = enabled
+                    # Resume at the next interval. Only an explicit manual scan should run now.
+                    self.due = time.time() + self.cfg["interval"] * 60 if enabled else 0
+                    try:
+                        self.store()
+                    except Exception:
+                        self.cfg["enabled"], self.due = previous, due
+                        raise
+                    self.log("info", "已恢复自动监测" if enabled else "已暂停自动监测")
+                return {"enabled": enabled, "due": self.due}
             self.idle()
             if name == "recovery":
                 self.disks.options(payload)

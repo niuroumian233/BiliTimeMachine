@@ -57,6 +57,19 @@ def notices(dest):
                 shutil.copy(package.locate_file(file), dest / f"{package.name}-{package.version}-{file.name}")
 
 
+def login_helper(contents):
+    helper = contents / "Library/LoginItems/BiliLogin.app"
+    binary = helper / "Contents/MacOS/BiliLogin"
+    binary.parent.mkdir(parents=True)
+    (helper / "Contents/Info.plist").write_bytes(plistlib.dumps(dict(
+        CFBundleName="Bili时光机登录助手", CFBundleExecutable="BiliLogin",
+        CFBundleIdentifier="com.github.niuroumian233.BiliTimeMachine.LoginItem",
+        CFBundleShortVersionString=VERSION, CFBundleVersion=VERSION, CFBundlePackageType="APPL",
+        LSMinimumSystemVersion="13.0", LSBackgroundOnly=True)))
+    run("swiftc", "-O", "-target", "arm64-apple-macos13.0", MAC / "LoginItem.swift", "-o", binary)
+    run("codesign", "--force", "--sign", "-", helper)
+
+
 def assemble(root):
     app = root / "Bili时光机.app"
     contents = app / "Contents"
@@ -75,15 +88,17 @@ def assemble(root):
         CFBundleIdentifier="com.github.niuroumian233.BiliTimeMachine", CFBundlePackageType="APPL",
         CFBundleIconFile="Bili.icns", CFBundleShortVersionString=VERSION, CFBundleVersion=VERSION,
         CFBundleDevelopmentRegion="zh_CN", LSMinimumSystemVersion="13.0",
-        NSHighResolutionCapable=True, NSPrincipalClass="NSApplication",
+        LSUIElement=True, NSHighResolutionCapable=True, NSPrincipalClass="NSApplication",
         NSAppTransportSecurity={"NSAllowsLocalNetworking": True},
         NSRemovableVolumesUsageDescription="读取和更新你选择的移动硬盘缓存库。",
         NSDownloadsFolderUsageDescription="将导出的归档和媒体保存到你选择的位置。",
         NSDocumentsFolderUsageDescription="访问你在文稿目录中选择的缓存库。",
         NSDesktopFolderUsageDescription="访问你在桌面上选择的缓存库。")))
+    login_helper(contents)
     for src, name in [(ROOT / "ChooseFolder.swift", "ChooseFolder"),
                       (MAC / "MoveToTrash.swift", "MoveToTrash"), (MAC / "main.swift", "BiliTimeMachine")]:
-        run("swiftc", "-O", "-target", "arm64-apple-macos13.0", src, "-o", bin_dir / name)
+        other = [MAC / "MenuBar.swift"] if name == "BiliTimeMachine" else []
+        run("swiftc", "-O", "-target", "arm64-apple-macos13.0", src, *other, "-o", bin_dir / name)
     shutil.copy(FF / "ffmpeg", bin_dir)
     for helper in ("ffmpeg", "ChooseFolder", "MoveToTrash"):
         run("codesign", "--force", "--sign", "-", bin_dir / helper)

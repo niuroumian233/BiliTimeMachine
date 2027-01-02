@@ -3,6 +3,10 @@ import WebKit
 
 final class Desktop: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate {
     let test = CommandLine.arguments.contains("--self-test")
+    let silent = CommandLine.arguments.contains("--silent-start")
+    var testLogin = false
+    var testHideDock = true
+    var menuBar: MenuBar!
     let service = Process()
     let lifetime = Pipe()
     let output = Pipe()
@@ -48,6 +52,8 @@ final class Desktop: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUI
     }
 
     @objc func show() {
+        if !test && NSApp.activationPolicy() != .regular { NSApp.setActivationPolicy(.regular) }
+        if window.isMiniaturized { window.deminiaturize(nil) }
         window.makeKeyAndOrderFront(nil)
         if !test { NSApp.activate(ignoringOtherApps: true) }
     }
@@ -65,13 +71,16 @@ final class Desktop: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUI
         cfg.preferences.isElementFullscreenEnabled = true
         cfg.mediaTypesRequiringUserActionForPlayback = []
         if test { cfg.websiteDataStore = .nonPersistent() }
+        cfg.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "macSettings")
         web = WKWebView(frame: NSRect(x: 0, y: 0, width: 1140, height: 780), configuration: cfg)
         web.navigationDelegate = self
         web.uiDelegate = self
         web.allowsBackForwardNavigationGestures = true
         window = NSWindow(contentRect: web.bounds, styleMask: [.titled,.closable,.miniaturizable,.resizable],
                           backing: .buffered, defer: false)
+        window.delegate = self
         window.title = "Bili时光机"
+        menuBar = MenuBar(self)
         window.contentMinSize = NSSize(width: 540, height: 480)
         window.isReleasedWhenClosed = false
         window.contentView = web
@@ -84,7 +93,7 @@ final class Desktop: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUI
             window.alphaValue = 0
             window.orderBack(nil)
             DispatchQueue.main.asyncAfter(deadline: .now()+45) { print("Self-test timeout"); exit(1) }
-        } else { show() }
+        } else if !silent { show() }
 
         service.executableURL = Bundle.main.resourceURL!.appendingPathComponent("Service/BiliService")
         service.arguments = test ? ["--self-test"] : []
@@ -111,6 +120,7 @@ final class Desktop: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUI
                   url.scheme == "http", url.host == "127.0.0.1", url.port != nil else { return }
             DispatchQueue.main.async {
                 self.origin = url
+                self.menuBar.refresh()
                 self.web.load(URLRequest(url: url.appendingPathComponent("/")))
             }
         }
@@ -227,9 +237,21 @@ final class Desktop: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUI
           const s = await (await fetch('/api/state')).json();
           if (s.user || s.count !== 0 || s.version !== version) throw Error('Unexpected data');
           if (document.querySelectorAll('#sortRatios option').length !== 4) throw Error('Metrics missing');
+          await wait(() => !document.getElementById('macPanel').hidden);
+          const box = document.getElementById('hideDock'), login = document.getElementById('macLogin');
+          if (!box.checked || login.checked || !document.getElementById('desktopPanel').hidden) throw Error('Settings defaults');
+          for (const item of [box,login]) {
+            const start = item.checked;
+            item.click();
+            await wait(() => !item.disabled && item.checked !== start);
+            const prefs = await window.webkit.messageHandlers.macSettings.postMessage({});
+            if (prefs[item.id] === start) throw Error('Preference not saved');
+            item.click();
+            await wait(() => !item.disabled && item.checked === start);
+          }
           const db = await (await fetch('/archive.sqlite3')).arrayBuffer();
           if (new TextDecoder().decode(db.slice(0,15)) !== 'SQLite format 3') throw Error('Export failed');
-          return 'dashboard + local API + empty database + SQLite export OK';
+          return 'dashboard + macOS settings + local API + empty database + SQLite export OK';
         """
         let setup = """
           const text = id => document.getElementById(id).innerText;
@@ -256,6 +278,6 @@ final class Desktop: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUI
 
 let app = NSApplication.shared
 let desktop = Desktop()
-app.setActivationPolicy(desktop.test ? .prohibited : .regular)
+app.setActivationPolicy(desktop.test ? .prohibited : (desktop.silent ? .accessory : .regular))
 app.delegate = desktop
 app.run()
