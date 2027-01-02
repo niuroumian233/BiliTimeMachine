@@ -1,6 +1,6 @@
 # Bili时光机 · macOS 独立版
 
-[下载 macOS arm64 安装镜像](https://github.com/niuroumian233/BiliTimeMachine/releases/download/v1.1.1/BiliTimeMachine-v1.1.1-macOS-arm64.dmg) · [发布说明与校验文件](https://github.com/niuroumian233/BiliTimeMachine/releases/tag/v1.1.1)
+[下载 macOS arm64 安装镜像](https://github.com/niuroumian233/BiliTimeMachine/releases/download/v1.2.0/BiliTimeMachine-v1.2.0-macOS-arm64.dmg) · [发布说明与校验文件](https://github.com/niuroumian233/BiliTimeMachine/releases/tag/v1.2.0)
 
 适用于 Apple Silicon（M 系列），构建目标为 macOS 13 或以上。使用 AppKit 和系统 WebKit，内置 Python 本地服务、FFmpeg 和文件夹选择器。安装后无需另装 Python、开发工具或浏览器。
 

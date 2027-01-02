@@ -14,7 +14,7 @@
 
 | 系统 | 下载安装包 | 使用方法 |
 | --- | --- | --- |
-| macOS 13+ · Apple Silicon（M 系列） | [v1.1.1 · macOS arm64 · DMG](https://github.com/niuroumian233/BiliTimeMachine/releases/download/v1.1.1/BiliTimeMachine-v1.1.1-macOS-arm64.dmg) | 将应用拖入「应用程序」，详见 [macOS 安装说明](macos/README.md) |
+| macOS 13+ · Apple Silicon（M 系列） | [v1.2.0 · macOS arm64 · DMG](https://github.com/niuroumian233/BiliTimeMachine/releases/download/v1.2.0/BiliTimeMachine-v1.2.0-macOS-arm64.dmg) | 将应用拖入「应用程序」，详见 [macOS 安装说明](macos/README.md) |
 | Windows x64 | [v1.1.0 · Windows x64 · ZIP](https://github.com/niuroumian233/BiliTimeMachine/releases/download/v1.1.0/BiliTimeMachine-v1.1.0-Windows-x64.zip) | 完整解压，双击 BiliTimeMachine.exe |
 
 两个独立版均内置本地服务和 FFmpeg。macOS 版使用 ad hoc 签名，未经 Apple 公证，首次打开可能受系统限制。Windows 版未签名。请在 [Releases](https://github.com/niuroumian233/BiliTimeMachine/releases) 核对对应版本的 SHA-256。GitHub 自动生成的 Source code 压缩包供源码开发使用。
