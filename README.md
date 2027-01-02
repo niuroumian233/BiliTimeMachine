@@ -1,6 +1,10 @@
 <div align="center">
   <img src="static/mark.svg" width="72" alt="Bili时光机图标">
   <h1>Bili时光机</h1>
+  <a href="https://niuroumian233.github.io/BiliTimeMachine/BiliTimeMachine-30s.mp4">
+    <img src="docs/images/intro.jpg" width="100%" alt="点击播放 30 秒介绍，看看 Bili时光机如何保存视频、弹幕、评论配图和 @ 记录">
+  </a>
+  <p><a href="https://niuroumian233.github.io/BiliTimeMachine/BiliTimeMachine-30s.mp4"><strong>▶ 在线播放 30 秒宣传片</strong></a> · <a href="https://github.com/niuroumian233/BiliTimeMachine/releases/download/v1.2.0/BiliTimeMachine-30s.mp4">下载 MP4</a></p>
   <p><strong>自动归档 B 站收藏和 UP 主新投稿，把视频、弹幕和评论一起留在本地。</strong></p>
   <p>macOS arm64 · Windows x64 · FFmpeg 原码流合并 · SQLite</p>
   <p><a href="#快速开始">快速开始</a> · <a href="#功能一览">功能一览</a> · <a href="#离线播放">离线播放</a> · <a href="docs/guide.md">使用手册</a></p>
