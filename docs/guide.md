@@ -15,7 +15,9 @@ Bili时光机支持 macOS，已在 Windows 10 x64 验证本地归档流程，Win
 
 升级时先退出，在新目录双击程序，原有启动快捷方式会指向新目录。删除程序前建议先关闭自动启动，再退出。源码开发与构建见 [Windows 开发交接](../WINDOWS-HANDOFF.md)。
 
-以下为 macOS 操作步骤。
+**[macOS 独立版](../macos/README.md)** 适用于 Apple Silicon。打开 DMG 并将应用拖到「应用程序」。请先退出旧服务。关闭主窗口仍保留后台监测，点击程序坞图标恢复，按 ⌘Q 退出。独立版从下面第 2 步开始使用。
+
+以下第 1 步及脚本启停说明仅适用于 macOS 源码版。
 
 1. 在 Finder 中双击 **启动Bili时光机.command**。浏览器会打开 [本机控制台](http://127.0.0.1:17861/)。已运行时双击会重新打开控制台。
 2. 点击 **扫码登录 B 站**，使用哔哩哔哩 App 扫码并在手机上确认。凭据保存在 macOS 登录钥匙串的 `com.local.shicang.bilibili` 项目中。重启服务时会读取该项。登录失效会暂停自动扫描，请重新扫码并开启扫描。
@@ -27,7 +29,11 @@ Bili时光机支持 macOS，已在 Windows 10 x64 验证本地归档流程，Win
 
 ## 检查更新与升级
 
-当前为本地版本，尚未关联发布仓库。以下升级流程供正式发布后使用。控制台左上角显示正在运行的版本。点击 **检查更新** 时，Bili时光机会查询项目的 GitHub Releases，比较正式版的主版本号、次版本号和修订号。检查时不发送 B 站登录凭据、账号资料或归档记录。网络异常时可以稍后重试或直接打开发布记录。
+macOS 独立版从 v1.1.1 起关联 [GitHub Releases](https://github.com/niuroumian233/BiliTimeMachine/releases)。控制台左上角显示正在运行的版本。点击 **检查更新** 时，Bili时光机会查询项目的 GitHub Releases，比较正式版的主版本号、次版本号和修订号。检查时不发送 B 站登录凭据、账号资料或归档记录。网络异常时可以稍后重试或直接打开发布记录。
+
+独立版先退出旧程序，按发布页的系统和架构选择安装包。Mac 上用新版应用替换旧应用，保留原应用数据目录和视频缓存库。
+
+macOS 源码版升级步骤如下。
 
 1. 在发布页查看新版本的说明，下载并解压到新的程序目录。避免将程序解压到视频缓存库里。
 2. 等当前任务结束，用旧目录中的 **停止Bili时光机.command** 停止服务。升级前建议备份应用数据目录和视频缓存库。
@@ -229,7 +235,7 @@ sqlite3 -readonly -header -column "$HOME/Library/Application Support/Shicang/arc
 
 ## 本地开发
 
-Windows 开发步骤见 [Windows 开发交接](../WINDOWS-HANDOFF.md)。Mac 使用 Python 3.9 或更高版本及 macOS 钥匙串，依赖在项目的 `.venv` 内，FFmpeg 通过 imageio-ffmpeg 提供。新装时需要可用的 Python 及联网安装依赖。只监听 `127.0.0.1:17861`，请勿反向代理到公网。服务没有额外的本地访问密码，同机进程可以读取控制台数据。
+Windows 开发步骤见 [Windows 开发交接](../WINDOWS-HANDOFF.md)。Mac 源码版使用 Python 3.9 或更高版本及 macOS 钥匙串，依赖在项目的 `.venv` 内，FFmpeg 通过 imageio-ffmpeg 提供。新装时需要可用的 Python 及联网安装依赖。只监听 `127.0.0.1:17861`，请勿反向代理到公网。服务没有额外的本地访问密码，同机进程可以读取控制台数据。
 
 ```sh
 .venv/bin/python -m unittest discover -s tests -v

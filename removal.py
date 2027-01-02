@@ -17,6 +17,7 @@ from replies import ASSET
 from volumes import volume
 
 SIDECARS = {"comments.json", "comments.initial.json", "index.html", "parts.json", "shicang.json"}
+MAC_TRASH = None
 TRASH_NAME = "回收站" if os.name == "nt" else "废纸篓"
 HISTORY = re.compile(r"danmaku-history/P[0-9]{3,}-[0-9]+\.[a-f0-9]{64}\.(?:xml|ass)")
 
@@ -33,7 +34,9 @@ def trash(folder):
         if os.path.lexists(folder):
             raise Problem("文件夹仍在原处，已保留记录")
         return
-    if Path("/usr/bin/trash").is_file():
+    if MAC_TRASH:
+        command = [str(MAC_TRASH), str(folder)]
+    elif Path("/usr/bin/trash").is_file():
         command = ["/usr/bin/trash", str(folder)]
     else:
         # Older macOS versions provide the same operation through Foundation.

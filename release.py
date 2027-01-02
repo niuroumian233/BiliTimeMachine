@@ -7,8 +7,8 @@ import httpx
 
 from bili import Problem
 
-VERSION = "1.1.0"
-RELEASES = ""  # Set to the project's GitHub Releases URL at publication.
+VERSION = "1.1.1"
+RELEASES = "https://github.com/niuroumian233/BiliTimeMachine/releases"
 
 
 def check_release():

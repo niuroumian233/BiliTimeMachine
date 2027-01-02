@@ -2,13 +2,22 @@
   <img src="static/mark.svg" width="72" alt="Bili时光机图标">
   <h1>Bili时光机</h1>
   <p><strong>自动归档 B 站收藏和 UP 主新投稿，把视频、弹幕和评论一起留在本地。</strong></p>
-  <p>v1.1.0 · macOS · Windows 10 已实测 · Python 3.9+ · FFmpeg 原码流合并 · SQLite</p>
+  <p>macOS arm64 · Windows x64 · FFmpeg 原码流合并 · SQLite</p>
   <p><a href="#快速开始">快速开始</a> · <a href="#功能一览">功能一览</a> · <a href="#离线播放">离线播放</a> · <a href="docs/guide.md">使用手册</a></p>
 </div>
 
 把视频加入选中的收藏夹，Bili时光机会在下一轮扫描时自动下载。想回看某一幕，可以拖动进度条找弹幕最密集的片段，也可以点评论里的蓝色时间跳回视频。断网后，视频、简介和已保存的讨论仍能一起打开。
 
 ![Bili时光机控制台，展示下载速度、多个目标收藏夹和清晰度、编码、弹幕设置](docs/images/dashboard.jpg)
+
+## 下载独立版
+
+| 系统 | 下载安装包 | 使用方法 |
+| --- | --- | --- |
+| macOS 13+ · Apple Silicon（M 系列） | [v1.1.1 · macOS arm64 · DMG](https://github.com/niuroumian233/BiliTimeMachine/releases/download/v1.1.1/BiliTimeMachine-v1.1.1-macOS-arm64.dmg) | 将应用拖入「应用程序」，详见 [macOS 安装说明](macos/README.md) |
+| Windows x64 | [v1.1.0 · Windows x64 · ZIP](https://github.com/niuroumian233/BiliTimeMachine/releases/download/v1.1.0/BiliTimeMachine-v1.1.0-Windows-x64.zip) | 完整解压，双击 BiliTimeMachine.exe |
+
+两个独立版均内置本地服务和 FFmpeg。macOS 版使用 ad hoc 签名，未经 Apple 公证，首次打开可能受系统限制。Windows 版未签名。请在 [Releases](https://github.com/niuroumian233/BiliTimeMachine/releases) 核对对应版本的 SHA-256。GitHub 自动生成的 Source code 压缩包供源码开发使用。
 
 ## 快速开始
 
@@ -18,18 +27,18 @@
 
 **Windows 桌面版** 直接双击 `dist\BiliTimeMachine\BiliTimeMachine.exe`，同目录的运行组件请一起保留。已打包版本自带界面、Python 和 FFmpeg，无需另装浏览器或开发环境。**归档概览 → 启动与托盘** 中的开机自动静默启动和最小化到托盘默认开启。源码仓库不含二进制包，构建方法见 [Windows 开发交接](WINDOWS-HANDOFF.md)。已实测 Windows 10 x64，Windows 11 待验证。
 
-**在 Mac 上开始自动归档。** 需要 Python 3.9 或更高版本。首次启动会联网安装依赖，FFmpeg 随 `imageio-ffmpeg` 提供。
+**macOS 独立版** 从「应用程序」启动。若原先使用源码版，请先双击旧目录中的 **停止Bili时光机.command** 退出原服务。
 
-1. 在解压后的目录双击 **启动Bili时光机.command**，浏览器会打开[本机控制台](http://127.0.0.1:17861/)。点击 **扫码登录 B 站**，用哔哩哔哩 App 确认。
+1. 在应用内打开归档概览。点击 **扫码登录 B 站**，用哔哩哔哩 App 确认。
 2. 勾选一个或多个 **目标收藏夹**，或点击 **添加 UP 主**，输入 UID 或空间链接。选择保存位置、缓存范围和扫描周期。
 3. 开启 **自动扫描**，点击 **保存设置**。首次扫描完成后，收藏一个有权保存的短视频，点击 **立即扫描** 就能检查下载效果。
 4. 打开 **缓存库**，双击封面播放。点击视频标题或 UP 主名字可回到 B 站原页面。
 
 > **第一次扫描没有下载？** 「仅下载新增」首次扫描会先记下已有视频。想补齐以前的收藏，点击「立即扫描」并选「包含历史收藏」。缓存库已有的视频会自动跳过，本次选择不改变自动扫描范围。UP 主订阅只跟踪首次扫描之后的新投稿，不会改变 B 站账号的关注列表。
 
-关闭浏览器后，Bili时光机会继续在后台运行。双击 **停止Bili时光机.command** 退出服务。Mac 重启后需要重新启动Bili时光机。
+macOS 独立版关闭窗口后继续在后台运行，点击程序坞图标恢复窗口。按 **⌘Q** 退出。Mac 重启后需要重新启动 Bili时光机。
 
-当前本地版尚未关联发布仓库。正式发布后可通过左上角的 **检查更新** 查询 GitHub 最新正式版。发现新版本时，可以打开发布页查看说明并下载。详见[升级步骤](docs/guide.md#检查更新与升级)。
+macOS v1.1.1 起可通过左上角的 **检查更新** 查询 GitHub 最新正式版。发现新版本时，可以打开发布页查看说明并下载。详见[升级步骤](docs/guide.md#检查更新与升级)。
 
 ## 功能一览
 
@@ -91,7 +100,7 @@ BV1a23456789_山湖晨光/
 
 ## 从源码运行
 
-在项目根目录执行以下命令。如果系统缺少 `/usr/bin/python3` 或 Swift，可先通过 `xcode-select --install` 安装 Apple 命令行开发者工具。文件夹选择器依赖 Swift，也可以手动输入完整路径。
+Mac 源码模式需要 Python 3.9 或更高版本。首次启动会联网安装依赖，FFmpeg 随 `imageio-ffmpeg` 提供。在项目根目录执行以下命令。如果系统缺少 `/usr/bin/python3` 或 Swift，可先通过 `xcode-select --install` 安装 Apple 命令行开发者工具。文件夹选择器依赖 Swift，也可以手动输入完整路径。
 
 ```sh
 # 启动本地服务并打开控制台

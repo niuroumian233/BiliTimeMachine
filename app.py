@@ -29,6 +29,7 @@ PLAYER_HASH = base64.b64encode(
     hashlib.sha256((STATIC / "player.js").read_text(encoding="utf-8").encode()).digest()
 ).decode()
 PICKER_LOCK = threading.Lock()
+MAC_PICKER = None
 
 
 def choose_directory(current, old=False, move=False):
@@ -54,7 +55,11 @@ if ($picker.ShowDialog() -eq 'OK') {
                 check=True,
             )
             return result.stdout.decode("utf-8-sig") or None
-        command = ["/usr/bin/swift", str(STATIC.parent / "ChooseFolder.swift")]
+        command = (
+            [str(MAC_PICKER)]
+            if MAC_PICKER
+            else ["/usr/bin/swift", str(STATIC.parent / "ChooseFolder.swift")]
+        )
         if current.is_dir():
             command.append(str(current))
         if old:
@@ -329,7 +334,7 @@ def main():
     m = Monitor(*directories())
     server.monitor = m
     threading.Thread(target=m.schedule, daemon=True).start()
-    print(f"Bili时光机 · http://{HOST}:{PORT}", flush=True)
+    print(f"Bili时光机 · http://{HOST}:{server.server_port}", flush=True)
     server.serve_forever()
 
 
