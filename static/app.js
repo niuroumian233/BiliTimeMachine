@@ -1,6 +1,7 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
 const paths = {
+  external: "M14 4h6v6M20 4 10 14M10 5H5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-5",
   desktop: "M4 4h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V6q0-2 2-2M12 18v3M8 21h8",
   clock: "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2",
   user: "M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0",
@@ -913,7 +914,9 @@ function paint() {
   const s = state,
     u = s.user;
   $("version").textContent = "v" + s.version;
-  $("checkRelease").disabled = !s.version;
+  $("checkRelease").disabled = !s.version || checkingRelease;
+  $("githubProject").hidden = !s.project;
+  if (s.project) $("githubProject").href = s.project;
   $("user").querySelector("span").textContent = u ? u.name : "未登录";
   $("main").innerHTML = s.busy
     ? icon("stop") + (s.maintenance ? "停止任务" : "停止本次扫描")
@@ -1019,16 +1022,22 @@ async function login() {
     }
   }
 }
+let checkingRelease = false;
 $("checkRelease").onclick = async () => {
+  if (checkingRelease) return;
+  checkingRelease = true;
+  $("checkRelease").disabled = true;
   modal("检查更新", '<p id="releaseResult" role="status">正在查询 GitHub 最新正式版…</p>');
   const result = $("releaseResult");
-  let link = "查看发布记录";
+  let link = "查看发布记录", href = state.releases;
   try {
     const { latest, available } = await api("check-release", {});
     if (!latest) result.textContent = "暂时没有可用的正式版。";
     else if (available) {
-      result.textContent = "发现新版 v" + latest + "，当前使用 v" + state.version + "。";
-      link = "前往 GitHub 下载新版";
+      result.textContent = "GitHub 已发布 v" + latest + "，当前使用 v" + state.version +
+        "。请在发布页核对是否有适合本机系统和架构的安装包。";
+      link = "查看最新正式版";
+      href += "/latest";
     } else if (latest === state.version) {
       result.textContent = "Bili时光机 v" + latest + " 已是最新正式版。";
     } else {
@@ -1036,11 +1045,14 @@ $("checkRelease").onclick = async () => {
     }
   } catch (error) {
     result.textContent = error.message;
+  } finally {
+    checkingRelease = false;
+    $("checkRelease").disabled = false;
   }
   if (!result.isConnected || !state.releases) return;
   const page = document.createElement("a");
   page.className = "button primary";
-  page.href = state.releases;
+  page.href = href;
   page.target = "_blank";
   page.rel = "noopener noreferrer";
   page.textContent = link;

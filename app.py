@@ -17,7 +17,7 @@ from bili import Problem, reason
 from launcher import directories
 from locations import available
 from monitor import Monitor
-from release import RELEASES, VERSION, check_release
+from release import PROJECT, RELEASES, VERSION, check_release
 from replies import ASSET
 from subscriptions import creator_id
 from updates import attach_status
@@ -170,7 +170,7 @@ class Handler(BaseHTTPRequestHandler):
             if path in samples:
                 return self.stream(STATIC.parent / "demo" / Path(path).name, samples[path])
             if path == "/api/state":
-                return self.respond(dict(m.snapshot(), version=VERSION, releases=RELEASES))
+                return self.respond(dict(m.snapshot(), version=VERSION, project=PROJECT, releases=RELEASES))
             if path == "/api/tasks":
                 with m.lock:
                     return self.respond(m.disks.tasks())

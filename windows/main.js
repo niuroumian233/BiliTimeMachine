@@ -20,8 +20,10 @@ function local(url) {
 
 function openLink(url) {
   if (!URL.canParse(url)) return;
-  const { protocol, hostname } = new URL(url);
-  if (protocol === "https:" && (hostname === "bilibili.com" || hostname.endsWith(".bilibili.com")))
+  const { protocol, hostname, href } = new URL(url);
+  const project = "https://github.com/niuroumian233/BiliTimeMachine";
+  const github = [project, project + "/releases", project + "/releases/latest"].includes(href);
+  if (github || (protocol === "https:" && (hostname === "bilibili.com" || hostname.endsWith(".bilibili.com"))))
     shell.openExternal(url).catch(() => {});
 }
 

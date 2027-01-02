@@ -191,6 +191,7 @@ class LocalTests(unittest.TestCase):
         with httpx.Client(base_url=url, trust_env=False) as c:
             state = c.get("/api/state").json()
             self.assertRegex(state["version"], r"^\d+\.\d+\.\d+$")
+            self.assertEqual(state["project"], "https://github.com/niuroumian233/BiliTimeMachine")
             self.assertEqual(state["releases"], "https://github.com/example/project/releases")
             self.assertEqual(c.post("/api/check-release", json={}).status_code, 400)
             check.assert_not_called()

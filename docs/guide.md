@@ -29,7 +29,9 @@ Bili时光机支持 macOS，已在 Windows 10 x64 验证本地归档流程，Win
 
 ## 检查更新与升级
 
-macOS 独立版从 v1.1.1 起关联 [GitHub Releases](https://github.com/niuroumian233/BiliTimeMachine/releases)。控制台左上角显示正在运行的版本。点击 **检查更新** 时，Bili时光机会查询项目的 GitHub Releases，比较正式版的主版本号、次版本号和修订号。检查时不发送 B 站登录凭据、账号资料或归档记录。网络异常时可以稍后重试或直接打开发布记录。
+控制台左上角显示当前版本。点击 **检查更新**，程序会向 [GitHub Releases](https://github.com/niuroumian233/BiliTimeMachine/releases) 查询最新正式版，按主版本号、次版本号和修订号比较。发现新版后可点击 **查看最新正式版** 打开发布页。网络异常时可重试或直接查看发布记录。检查仅在点击时进行，无需登录 GitHub，不会上传 B 站凭据、个人资料或缓存记录，也不会自动下载安装。
+
+点击旁边的 **GitHub** 按钮可在系统浏览器中打开[项目主页](https://github.com/niuroumian233/BiliTimeMachine)。这些入口需要包含本次改动的程序版本。已发布的 Windows v1.1.0 ZIP 仍需手动前往项目页检查。
 
 独立版先退出旧程序，按发布页的系统和架构选择安装包。Mac 上用新版应用替换旧应用，保留原应用数据目录和视频缓存库。
 

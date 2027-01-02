@@ -8,7 +8,8 @@ import httpx
 from bili import Problem
 
 VERSION = "1.1.1"
-RELEASES = "https://github.com/niuroumian233/BiliTimeMachine/releases"
+PROJECT = "https://github.com/niuroumian233/BiliTimeMachine"
+RELEASES = PROJECT + "/releases"
 
 
 def check_release():
@@ -27,7 +28,7 @@ def check_release():
         raise Problem("无法连接 GitHub，请检查网络后重试") from exc
     if response.status_code in (403, 429):
         raise Problem("GitHub 暂时限制了请求，请稍后再试")
-    if not response.is_redirect:
+    if not response.has_redirect_location:
         raise Problem("无法读取 GitHub 发布信息，请稍后重试")
     target = urljoin(RELEASES + "/latest", response.headers.get("location", ""))
     if target.rstrip("/") == RELEASES:

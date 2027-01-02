@@ -1862,13 +1862,25 @@ dialog:has(#moveEditor) {
   border-color: #8ac8b9;
   background: #e5f6ef;
 }
+#githubProject {
+  height: 29px;
+  gap: 5px;
+  padding: 0 10px;
+  border-radius: 16px;
+  font-size: 13px;
+  font-weight: 600;
+}
+#githubProject svg {
+  width: 14px;
+  height: 14px;
+}
 #version {
   border-right: 1px solid #c5dfd8;
   padding-right: 8px;
   line-height: 1.15;
   font-variant-numeric: tabular-nums;
 }
-@media (max-width: 1160px) {
+@media (max-width: 1200px) {
   .bar {
     gap: 24px;
   }
@@ -1876,7 +1888,12 @@ dialog:has(#moveEditor) {
     gap: 20px;
   }
 }
-@media (max-width: 930px) {
+@media (max-width: 1130px) {
+  .live {
+    display: none;
+  }
+}
+@media (max-width: 990px) {
   .bar {
     flex-wrap: wrap;
     gap: 5px;
@@ -1895,7 +1912,13 @@ dialog:has(#moveEditor) {
     border: none;
   }
 }
-@media (max-width: 445px) {
+@media (max-width: 560px) {
+  #githubProject {
+    padding-inline: 7px;
+  }
+  #githubProject svg {
+    display: none;
+  }
   #user span {
     position: absolute;
     clip-path: inset(50%);
@@ -1912,6 +1935,14 @@ dialog:has(#moveEditor) {
   #checkRelease {
     padding-inline: 7px;
     gap: 6px;
+  }
+}
+@media (max-width: 400px) {
+  .brand img {
+    display: none;
+  }
+  .appIdentity {
+    gap: 5px;
   }
 }
 
