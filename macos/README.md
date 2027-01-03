@@ -1,6 +1,6 @@
 # Bili时光机 · macOS 独立版
 
-[下载 macOS arm64 安装镜像](https://github.com/niuroumian233/BiliTimeMachine/releases/download/v1.2.0/BiliTimeMachine-v1.2.0-macOS-arm64.dmg) · [发布说明与校验文件](https://github.com/niuroumian233/BiliTimeMachine/releases/tag/v1.2.0)
+[下载 v1.2.1 macOS arm64 安装镜像](https://github.com/niuroumian233/BiliTimeMachine/releases/download/v1.2.1/BiliTimeMachine-v1.2.1-macOS-arm64.dmg) · [发布说明与校验文件](https://github.com/niuroumian233/BiliTimeMachine/releases/tag/v1.2.1)
 
 适用于 Apple Silicon（M 系列），构建目标为 macOS 13 或以上。使用 AppKit 和系统 WebKit，内置 Python 本地服务、FFmpeg 和文件夹选择器。安装后无需另装 Python、开发工具或浏览器。
 
@@ -9,7 +9,7 @@
 1. 如果正在运行旧源码版，等待扫描结束，双击原目录中的「停止Bili时光机.command」。程序独占本机端口 17861。
 2. 下载带有 **macOS-arm64** 的 DMG，将 **Bili时光机.app** 拖到 **Applications（应用程序）**，推出磁盘映像，从「应用程序」打开。
 3. 首次使用时扫码登录。原用户在同一 macOS 账号下沿用本地设置、归档数据库和缓存路径。macOS 可能再次提示授权访问登录钥匙串。请检查请求来源。
-4. 关闭窗口后，自动监测仍在后台运行。v1.1.1 点击程序坞图标恢复窗口。v1.2.0 可从屏幕顶部的归档盒图标恢复。按 **⌘Q** 退出应用和后台服务。若有任务正在执行，先等任务结束或停止本次扫描。
+4. 关闭窗口后，自动监测仍在后台运行。v1.1.1 点击程序坞图标恢复窗口。v1.2.0 起可从屏幕顶部的归档盒图标恢复。按 **⌘Q** 退出应用和后台服务。若有任务正在执行，先等任务结束或停止本次扫描。
 
 本版使用本地临时签名（ad hoc），没有 Apple Developer ID 签名或 Apple 公证。macOS 可能阻止首次打开。请从本项目发布页下载并核对 SHA-256。若不确定文件来源，请勿运行。Intel Mac 可参考[源码启动方法](../README.md#从源码运行)。
 

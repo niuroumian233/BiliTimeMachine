@@ -18,8 +18,8 @@
 
 | 系统 | 下载安装包 | 使用方法 |
 | --- | --- | --- |
-| macOS 13+ · Apple Silicon（M 系列） | [v1.2.0 · macOS arm64 · DMG](https://github.com/niuroumian233/BiliTimeMachine/releases/download/v1.2.0/BiliTimeMachine-v1.2.0-macOS-arm64.dmg) | 将应用拖入「应用程序」，详见 [macOS 安装说明](macos/README.md) |
-| Windows x64 | [v1.1.0 · Windows x64 · ZIP](https://github.com/niuroumian233/BiliTimeMachine/releases/download/v1.1.0/BiliTimeMachine-v1.1.0-Windows-x64.zip) | 完整解压，双击 BiliTimeMachine.exe |
+| macOS 13+ · Apple Silicon（M 系列） | [v1.2.1 · macOS arm64 · DMG](https://github.com/niuroumian233/BiliTimeMachine/releases/download/v1.2.1/BiliTimeMachine-v1.2.1-macOS-arm64.dmg) | 将应用拖入「应用程序」，详见 [macOS 安装说明](macos/README.md) · [更新说明与校验文件](https://github.com/niuroumian233/BiliTimeMachine/releases/tag/v1.2.1) |
+| Windows x64 | [v1.2.0 · Windows x64 · ZIP](https://github.com/niuroumian233/BiliTimeMachine/releases/download/v1.2.0/BiliTimeMachine-v1.2.0-Windows-x64.zip) | 完整解压，双击 BiliTimeMachine.exe · [更新说明与校验文件](https://github.com/niuroumian233/BiliTimeMachine/releases/tag/v1.2.0) |
 
 两个独立版均内置本地服务和 FFmpeg。macOS 版使用 ad hoc 签名，未经 Apple 公证，首次打开可能受系统限制。Windows 版未签名。请在 [Releases](https://github.com/niuroumian233/BiliTimeMachine/releases) 核对对应版本的 SHA-256。GitHub 自动生成的 Source code 压缩包供源码开发使用。
 
@@ -31,7 +31,7 @@
 
 **Windows 桌面版** 直接双击 `dist\BiliTimeMachine\BiliTimeMachine.exe`，同目录的运行组件请一起保留。已打包版本自带界面、Python 和 FFmpeg，无需另装浏览器或开发环境。**归档概览 → 启动与托盘** 中的开机自动静默启动和最小化到托盘默认开启。源码仓库不含二进制包，构建方法见 [Windows 开发交接](WINDOWS-HANDOFF.md)。已实测 Windows 10 x64，Windows 11 待验证。
 
-**macOS 独立版** 从「应用程序」启动。若原先使用源码版，请先双击旧目录中的 **停止Bili时光机.command** 退出原服务。
+**macOS 独立版** 从「应用程序」启动。若原先使用源码版，请先双击旧目录中的 **停止Bili时光机.command** 退出原服务。旧版扫码后提示无法保存登录信息时，请升级到 v1.2.1 后重新扫码，无需重置钥匙串。
 
 1. 在应用内打开归档概览。点击 **扫码登录 B 站**，用哔哩哔哩 App 确认。
 2. 勾选一个或多个 **目标收藏夹**，或点击 **添加 UP 主**，输入 UID 或空间链接。选择保存位置、缓存范围和扫描周期。
