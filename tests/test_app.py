@@ -59,9 +59,9 @@ class LocalTests(unittest.TestCase):
             jar = {"SESSDATA": "fake_for_test_only"}
             poll.return_value = ("ok", jar)
             api.return_value.account.return_value = {"uid": 33, "name": "测试"}
+            ring.return_value.get_password.return_value = json.dumps(jar)
             self.m.key = "a"
             self.m.action("poll", {})
-            ring.return_value.get_password.return_value = json.dumps(jar)
             self.m.action("save", dict(DEFAULT, enabled=True, folder="示例"))
             m2 = Monitor(self.m.root, self.m.state.parent)
             self.assertEqual(m2.jar, jar)

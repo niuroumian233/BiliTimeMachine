@@ -3,6 +3,7 @@ import os
 import sys
 import tempfile
 import threading
+import uuid
 from pathlib import Path
 
 import httpx
@@ -20,6 +21,26 @@ def parent_watch():
         os._exit(0)
 
 
+def check_keychain(folder):
+    # Only a randomly named test service is used. Never touch a real account.
+    monitor.SERVICE += ".test." + uuid.uuid4().hex
+    paths = folder / "ProbeMovies", folder / "ProbeData"
+    fake = {"SESSDATA": uuid.uuid4().hex}
+    test = monitor.Monitor(*paths)
+    try:
+        test.save_login({"uid": 1, "name": "Test"}, fake)
+        restored = monitor.Monitor(*paths)
+        if restored.jar != fake:
+            raise RuntimeError("Could not restore test session")
+        restored.action("logout", {})
+        if monitor.Keyring().get_password(monitor.SERVICE, test.credential_account) is not None:
+            raise RuntimeError("Test logout failed")
+        print("Keychain save + restore + logout OK", file=sys.stderr, flush=True)
+    finally:
+        if test.user and monitor.Keyring().get_password(monitor.SERVICE, test.credential_account):
+            test.action("logout", {})
+
+
 def main():
     os.umask(0o077)
     helpers = Path(sys.executable).resolve().parents[2] / "MacOS"
@@ -34,6 +55,8 @@ def main():
             app.directories = lambda: (folder / "Movies", folder / "State")
             app.PORT = 0
             monitor.SERVICE += ".isolated"
+            if os.environ.get("BILITIME_TEST_KEYCHAIN") == "1":
+                check_keychain(folder)
             # Check the bundled TLS roots, QR encoder and macOS bindings without logging in.
             with httpx.Client(trust_env=False):
                 if not monitor.Keyring.priority or not segno.make_qr("local test").png_data_uri():

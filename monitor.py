@@ -1,5 +1,8 @@
 import json
 import os
+import re
+import sys
+import uuid
 import tempfile
 import threading
 import time
@@ -14,7 +17,6 @@ if os.name == "nt":
         return backend
 else:
     from keyring.backends.macOS import Keyring
-from keyring.errors import KeyringError
 
 import migration
 import portable
@@ -76,6 +78,24 @@ END;
 CREATE TABLE IF NOT EXISTS log (id INTEGER PRIMARY KEY, date TEXT, level TEXT, text TEXT);
 """
 SERVICE = "com.local.shicang.bilibili"
+
+
+def credential_error(action, exc):
+    """Report OSStatus only. Keychain errors may contain private data."""
+    if sys.platform != "darwin":
+        return f"无法{action}登录信息，请检查系统凭据库访问权限"
+    cause = exc.__cause__ or exc
+    status = cause.args[0] if cause.args and type(cause.args[0]) is int else None
+    suffix = f"（{status}）" if status is not None else ""
+    if status in (-128, -25293):
+        hint = "钥匙串未授权。请确认提示来自 Bili时光机的 BiliService，再重新扫码。"
+    elif status == -25308:
+        hint = "请解锁登录钥匙串，并在主窗口重新扫码。"
+    elif status in (-34018, -67030):
+        hint = "请从「应用程序」打开完整的 Bili时光机安装包，再重新扫码。"
+    else:
+        hint = "请检查登录钥匙串是否已解锁，然后重新扫码。"
+    return f"无法{action}登录信息{suffix}。{hint}"
 
 
 def check_directory(value):
@@ -214,11 +234,20 @@ class Monitor:
         self.progress = ""
         self.key = None
         self.jar = None
+        self.credential_account = value.get("credential_account", "session")
+        self.login_warning = ""
         if self.user:
             try:
-                self.jar = json.loads(Keyring().get_password(SERVICE, "session"))
-            except (KeyringError, ValueError, TypeError, OSError, RuntimeError):
-                self.log("warn", "无法读取系统凭据库，请重新扫码")
+                if not re.fullmatch(r"session(?:-[a-f0-9]{32})?", self.credential_account):
+                    raise ValueError("Invalid session reference")
+                data = Keyring().get_password(SERVICE, self.credential_account)
+                jar = json.loads(data)
+                if not isinstance(jar, dict):
+                    raise ValueError("Invalid session data")
+                self.jar = jar
+            except Exception as exc:
+                self.login_warning = credential_error("读取", exc)
+                self.log("warn", self.login_warning)
                 self.user = None
         if self.user and self.cfg["enabled"] and not self.due:
             self.due = time.time()
@@ -409,6 +438,7 @@ class Monitor:
     def settings_value(self, cache_path=None, old_paths=None):
         return {
             **self.disks.config(),
+            "credential_account": self.credential_account,
             "cache_path": str(cache_path or self.root),
             "volumes": self.volumes,
             "old_paths": [
@@ -447,6 +477,7 @@ class Monitor:
                 ).fetchone()
             return {
                 **self.disks.overview(),
+                "login_warning": self.login_warning,
                 "user": self.user,
                 "cfg": self.cfg,
                 "default_quality": DEFAULT["quality"].copy(),
@@ -504,6 +535,55 @@ class Monitor:
             "info",
             "已保存设置" + ("，自动扫描已开启" if cfg["enabled"] else "，自动扫描已关闭"),
         )
+
+    def discard_credential(self, ring, account):
+        try:
+            ring.delete_password(SERVICE, account)
+        except Exception as exc:
+            self.log("warn", credential_error("清理旧的", exc))
+
+    def save_login(self, user, jar):
+        # The macOS keyring backend deletes before adding. Stage each QR login
+        # under a fresh account so an inaccessible legacy item cannot block it.
+        staged = sys.platform == "darwin"
+        account = "session-" + uuid.uuid4().hex if staged else "session"
+        data = json.dumps(jar)
+        try:
+            ring = Keyring()
+            ring.set_password(SERVICE, account, data)
+        except Exception as exc:
+            raise Problem(credential_error("保存", exc)) from exc
+        if staged:
+            try:
+                if ring.get_password(SERVICE, account) != data:
+                    raise ValueError("Keychain verification failed")
+            except Exception as exc:
+                self.discard_credential(ring, account)
+                raise Problem(credential_error("验证", exc)) from exc
+
+        old_account, old_user, old_jar = self.credential_account, self.user, self.jar
+        previous = self.cfg["enabled"], self.last, self.last_scan, self.status, self.due
+        try:
+            if not old_user or user["uid"] != old_user["uid"]:
+                self.cfg["enabled"] = False
+                self.last = self.last_scan = self.status = ""
+            self.credential_account, self.user, self.jar = account, user, jar
+            self.due = time.time() if self.cfg["enabled"] else 0
+            self.store()
+        except Exception as exc:
+            self.credential_account, self.user, self.jar = old_account, old_user, old_jar
+            self.cfg["enabled"], self.last, self.last_scan, self.status, self.due = previous
+            if staged:
+                self.discard_credential(ring, account)
+            raise Problem("未能保存登录设置，请检查本地数据库和磁盘空间") from exc
+
+        # Never touch a legacy item the current process could not read.
+        if staged and old_jar is not None and old_account != account:
+            self.discard_credential(ring, old_account)
+        self.login_warning = ""
+        portable.sync(self)
+        self.schedule_reviews()
+        self.log("info", f"已连接账号 · {user['name']}")
 
     def action(self, name, payload):
         with self.lock:
@@ -700,27 +780,18 @@ class Monitor:
                         user = api.account()
                     finally:
                         api.close()
-                    try:
-                        Keyring().set_password(SERVICE, "session", json.dumps(jar))
-                    except Exception as ex:
-                        raise Problem("未能保存到 系统凭据库，请检查系统凭据库访问权限") from ex
-                    if not self.user or user["uid"] != self.user["uid"]:
-                        self.cfg["enabled"] = False
-                        self.last = self.last_scan = self.status = ""
-                    self.jar, self.user, self.key = jar, user, None
-                    portable.sync(self)
-                    self.schedule_reviews()
-                    self.due = time.time() if self.cfg["enabled"] else 0
-                    self.store()
-                    self.log("info", f"已连接账号 · {user['name']}")
+                    self.key = None  # The QR token has already been consumed.
+                    self.save_login(user, jar)
                 return {"state": state}
             elif name == "logout":
                 try:
                     keyring = Keyring()
-                    if keyring.get_password(SERVICE, "session"):
-                        keyring.delete_password(SERVICE, "session")
+                    if self.user and keyring.get_password(SERVICE, self.credential_account):
+                        keyring.delete_password(SERVICE, self.credential_account)
                 except Exception as ex:
-                    raise Problem("未能清除系统凭据库中的登录信息") from ex
+                    raise Problem(credential_error("清除", ex)) from ex
+                self.credential_account = "session"
+                self.login_warning = ""
                 self.user, self.jar, self.key = None, None, None
                 self.schedule_reviews()
                 self.cfg["enabled"] = False

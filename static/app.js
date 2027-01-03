@@ -958,7 +958,7 @@ function paint() {
   $("summary").textContent = s.busy
     ? s.progress
     : !u
-      ? "定时检查收藏夹与 UP 主投稿，保存视频、弹幕和评论。"
+      ? s.login_warning || "定时检查收藏夹与 UP 主投稿，保存视频、弹幕和评论。"
       : s.status || sources + " · 等待首次扫描";
   drawTransfer(s.transfer);
   paintUpdates();

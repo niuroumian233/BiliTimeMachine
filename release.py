@@ -7,7 +7,7 @@ import httpx
 
 from bili import Problem
 
-VERSION = "1.2.0"
+VERSION = "1.2.1"
 PROJECT = "https://github.com/niuroumian233/BiliTimeMachine"
 RELEASES = PROJECT + "/releases"
 
